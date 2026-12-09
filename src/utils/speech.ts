@@ -274,3 +274,31 @@ export function matchesKoreanSpeech(spoken: string, target: string): boolean {
   if (!normSpoken || !normTarget) return false;
   return normSpoken === normTarget;
 }
+
+export function scoreKoreanSpeech(
+  spoken: string,
+  target: string
+): { matched: boolean; score: number } {
+  const a = normalizeKoreanSpeech(spoken);
+  const b = normalizeKoreanSpeech(target);
+  if (!a || !b) return { matched: false, score: 0 };
+  if (a === b) return { matched: true, score: 100 };
+
+  const m = a.length;
+  const n = b.length;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const curr = [i];
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    prev = curr;
+  }
+
+  const dist = prev[n];
+  const maxLen = Math.max(m, n);
+  const score = Math.max(0, Math.round((1 - dist / maxLen) * 100));
+  const matched = maxLen <= 4 ? a === b : score >= 80;
+  return { matched, score };
+}

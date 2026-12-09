@@ -4,6 +4,7 @@ import {
   listenKorean,
   matchesKoreanSpeech,
   pickBestKoreanVoice,
+  scoreKoreanSpeech,
   speakKorean,
 } from '../speech';
 
@@ -19,6 +20,19 @@ describe('matchesKoreanSpeech', () => {
     expect(matchesKoreanSpeech('', '안녕하세요')).toBe(false);
     expect(matchesKoreanSpeech('...', '안녕하세요')).toBe(false);
     expect(matchesKoreanSpeech('안녕하세요', '')).toBe(false);
+  });
+});
+
+describe('scoreKoreanSpeech', () => {
+  it('scores exact and near-exact Korean sentences cleanly', () => {
+    expect(scoreKoreanSpeech('오늘 날씨가 좋아요.', '오늘 날씨가 좋아요')).toEqual({
+      matched: true,
+      score: 100,
+    });
+    const near = scoreKoreanSpeech('오늘 날씨가 좋아', '오늘 날씨가 좋아요');
+    expect(near.score).toBeGreaterThanOrEqual(80);
+    expect(near.matched).toBe(true);
+    expect(scoreKoreanSpeech('감사합니다', '안녕하세요').matched).toBe(false);
   });
 });
 

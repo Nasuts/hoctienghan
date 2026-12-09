@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
+  Mic,
   PenLine,
   PlusCircle,
   RotateCw,
@@ -16,6 +17,7 @@ import { TOPIC_LEVEL_MAP, VOCAB_ITEMS, VOCAB_TOPICS } from '../data/vocab';
 import type { TopikLevel } from '../types/learning';
 import { speakKorean } from '../utils/speech';
 import { GrammarView } from './GrammarView';
+import { SpeakingView } from './SpeakingView';
 
 const TODAY_TOPIC_STORAGE_KEY = 'hangul_studio_today_topic_v1';
 
@@ -45,7 +47,7 @@ export function VocabView({
   onAddBatchLearned,
   onGoToWrite,
 }: VocabViewProps) {
-  const [subTab, setSubTab] = useState<'vocab' | 'grammar'>('vocab');
+  const [subTab, setSubTab] = useState<'vocab' | 'grammar' | 'speaking'>('vocab');
   const [todayTopic, setTodayTopic] = useState<string>(() => loadTodayTopic());
   const [topicFilter, setTopicFilter] = useState<string>(() => loadTodayTopic());
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -138,10 +140,21 @@ export function VocabView({
           <BookMarked size={17} aria-hidden="true" />
           <span>Ngữ pháp ({roadmapGrammarCount})</span>
         </button>
+        <button
+          type="button"
+          className={`btn btn-pill ${subTab === 'speaking' ? 'is-active' : ''}`}
+          aria-pressed={subTab === 'speaking'}
+          onClick={() => setSubTab('speaking')}
+        >
+          <Mic size={17} aria-hidden="true" />
+          <span>Luyện nói</span>
+        </button>
       </div>
 
       {subTab === 'grammar' ? (
         <GrammarView targetTopik={targetTopik} />
+      ) : subTab === 'speaking' ? (
+        <SpeakingView targetTopik={targetTopik} />
       ) : (
         <>
           <div
