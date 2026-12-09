@@ -162,4 +162,21 @@ describe('getCenterStripCropRect', () => {
       height: 0,
     });
   });
+
+  it('distinguishes opposite corner strokes like ㄱ vs ㄴ', () => {
+    const W = 64;
+    const H = 64;
+    // ㄱ shape: top horizontal + right vertical
+    const refG = createMask(W, H);
+    fillRect(refG, W, 12, 12, 40, 4);
+    fillRect(refG, W, 48, 12, 4, 40);
+
+    // ㄴ shape: left vertical + bottom horizontal
+    const userN = createMask(W, H);
+    fillRect(userN, W, 12, 12, 4, 40);
+    fillRect(userN, W, 12, 48, 40, 4);
+
+    const wrongResult = evaluateMasks(userN, refG, W, H, { normalizeBounds: true });
+    expect(wrongResult.passed).toBe(false);
+  });
 });

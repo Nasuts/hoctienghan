@@ -98,7 +98,7 @@ export function WriteView({ initialTarget, onGoToAlphabet }: WriteViewProps) {
         <WritingCanvas
           targetText={selectedText}
           showGuide={showGuide}
-          normalizeBounds={false}
+          normalizeBounds={true}
         />
       </div>
 

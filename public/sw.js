@@ -1,9 +1,20 @@
-const CACHE_NAME = 'hangul-studio-v1';
+const CACHE_NAME = 'hangul-studio-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(['./', './manifest.webmanifest', './icon.svg']))
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        cache.addAll([
+          './',
+          './manifest.webmanifest',
+          './apple-touch-icon.png',
+          './icon-192.png',
+          './icon-512.png',
+          './icon.svg',
+        ])
+      )
   );
 });
 

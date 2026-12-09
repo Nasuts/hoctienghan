@@ -4,7 +4,8 @@ export interface HandwritingCheckOptions {
   normalizeBounds?: boolean;
 }
 
-const NORM_SIZE = 64;
+const NORM_MAX = 72;
+const NORM_MIN = 24;
 const PASS_SCORE_THRESHOLD = 60;
 const MIN_COVERAGE_THRESHOLD = 0.45;
 const MIN_PRECISION_THRESHOLD = 0.45;
@@ -45,50 +46,75 @@ function getBoundingBox(mask: Uint8Array, width: number, height: number): Boundi
   return maxX >= minX ? { minX, minY, maxX, maxY } : null;
 }
 
-/**
- * Crops a mask to its non-zero bounding box, centers it in a square to preserve
- * aspect ratio (preventing thin strokes like ㅣ or ㅡ from distorting), and
- * resamples it into a NORM_SIZE x NORM_SIZE grid.
- */
-function normalizeMaskToGrid(mask: Uint8Array, width: number, height: number): Uint8Array {
-  const box = getBoundingBox(mask, width, height);
-  const out = new Uint8Array(NORM_SIZE * NORM_SIZE);
-  if (!box) return out;
-
+function resampleMaskToBox(
+  mask: Uint8Array,
+  srcWidth: number,
+  box: BoundingBox,
+  dstW: number,
+  dstH: number
+): Uint8Array {
+  const out = new Uint8Array(dstW * dstH);
   const bw = box.maxX - box.minX + 1;
   const bh = box.maxY - box.minY + 1;
-  const squareSize = Math.max(bw, bh);
-  const offsetX = Math.floor((squareSize - bw) / 2);
-  const offsetY = Math.floor((squareSize - bh) / 2);
 
-  if (squareSize <= NORM_SIZE) {
-    for (let ty = 0; ty < NORM_SIZE; ty++) {
-      const sy = Math.floor((ty * squareSize) / NORM_SIZE) - offsetY;
-      if (sy < 0 || sy >= bh) continue;
-      const srcRow = (box.minY + sy) * width;
-      const dstRow = ty * NORM_SIZE;
-      for (let tx = 0; tx < NORM_SIZE; tx++) {
-        const sx = Math.floor((tx * squareSize) / NORM_SIZE) - offsetX;
-        if (sx >= 0 && sx < bw && mask[srcRow + box.minX + sx] > 0) {
+  if (bw <= dstW && bh <= dstH) {
+    for (let ty = 0; ty < dstH; ty++) {
+      const sy = Math.min(bh - 1, Math.floor((ty * bh) / dstH));
+      const srcRow = (box.minY + sy) * srcWidth;
+      const dstRow = ty * dstW;
+      for (let tx = 0; tx < dstW; tx++) {
+        const sx = Math.min(bw - 1, Math.floor((tx * bw) / dstW));
+        if (mask[srcRow + box.minX + sx] > 0) {
           out[dstRow + tx] = 1;
         }
       }
     }
   } else {
     for (let sy = 0; sy < bh; sy++) {
-      const srcRow = (box.minY + sy) * width;
-      const ty = Math.min(NORM_SIZE - 1, Math.floor(((sy + offsetY) * NORM_SIZE) / squareSize));
-      const dstRow = ty * NORM_SIZE;
+      const srcRow = (box.minY + sy) * srcWidth;
+      const ty = Math.min(dstH - 1, Math.floor((sy * dstH) / bh));
+      const dstRow = ty * dstW;
       for (let sx = 0; sx < bw; sx++) {
         if (mask[srcRow + box.minX + sx] > 0) {
-          const tx = Math.min(NORM_SIZE - 1, Math.floor(((sx + offsetX) * NORM_SIZE) / squareSize));
+          const tx = Math.min(dstW - 1, Math.floor((sx * dstW) / bw));
           out[dstRow + tx] = 1;
         }
       }
     }
   }
-
   return out;
+}
+
+function computeZoneSimilarity(
+  uMask: Uint8Array,
+  rMask: Uint8Array,
+  width: number,
+  height: number
+): number {
+  const uZones = new Float64Array(9);
+  const rZones = new Float64Array(9);
+
+  for (let y = 0; y < height; y++) {
+    const zy = Math.min(2, Math.floor((y * 3) / height));
+    const row = y * width;
+    for (let x = 0; x < width; x++) {
+      const zx = Math.min(2, Math.floor((x * 3) / width));
+      const zIdx = zy * 3 + zx;
+      if (uMask[row + x] > 0) uZones[zIdx]++;
+      if (rMask[row + x] > 0) rZones[zIdx]++;
+    }
+  }
+
+  let dot = 0;
+  let uNorm = 0;
+  let rNorm = 0;
+  for (let i = 0; i < 9; i++) {
+    dot += uZones[i] * rZones[i];
+    uNorm += uZones[i] * uZones[i];
+    rNorm += rZones[i] * rZones[i];
+  }
+  if (uNorm <= 0 || rNorm <= 0) return 0;
+  return dot / (Math.sqrt(uNorm) * Math.sqrt(rNorm));
 }
 
 function dilateMask(mask: Uint8Array, width: number, height: number, radius: number): Uint8Array {
@@ -164,12 +190,48 @@ export function evaluateMasks(
   }
 
   const normalize = Boolean(options?.normalizeBounds);
-  const evalW = normalize ? NORM_SIZE : width;
-  const evalH = normalize ? NORM_SIZE : height;
-  const uMask = normalize ? normalizeMaskToGrid(userMask, width, height) : userMask;
-  const rMask = normalize ? normalizeMaskToGrid(refMask, width, height) : refMask;
+  let evalW = width;
+  let evalH = height;
+  let uMask = userMask;
+  let rMask = refMask;
+  let aspectPenalty = 1;
 
-  const radius = Math.max(2, Math.round(Math.min(evalW, evalH) * 0.05));
+  if (normalize) {
+    const userBox = getBoundingBox(userMask, width, height);
+    const refBox = getBoundingBox(refMask, width, height);
+    if (!userBox || !refBox) {
+      return {
+        score: 0,
+        passed: false,
+        coverage: 0,
+        precision: 0,
+        feedback: 'Bạn chưa viết nét nào. Hãy thử viết lên khung nhé!',
+      };
+    }
+
+    const uBw = userBox.maxX - userBox.minX + 1;
+    const uBh = userBox.maxY - userBox.minY + 1;
+    const rBw = refBox.maxX - refBox.minX + 1;
+    const rBh = refBox.maxY - refBox.minY + 1;
+
+    const uAspect = uBw / uBh;
+    const rAspect = rBw / rBh;
+    const aspectRatio = Math.min(uAspect, rAspect) / Math.max(uAspect, rAspect);
+    aspectPenalty = aspectRatio < 0.45 ? aspectRatio / 0.45 : 1;
+
+    if (rAspect >= 1) {
+      evalW = NORM_MAX;
+      evalH = Math.max(NORM_MIN, Math.round(NORM_MAX / rAspect));
+    } else {
+      evalH = NORM_MAX;
+      evalW = Math.max(NORM_MIN, Math.round(NORM_MAX * rAspect));
+    }
+
+    uMask = resampleMaskToBox(userMask, width, userBox, evalW, evalH);
+    rMask = resampleMaskToBox(refMask, width, refBox, evalW, evalH);
+  }
+
+  const radius = Math.max(2, Math.round(Math.min(evalW, evalH) * 0.065));
   const dilatedUser = dilateMask(uMask, evalW, evalH, radius);
   const dilatedRef = dilateMask(rMask, evalW, evalH, radius);
 
@@ -193,7 +255,9 @@ export function evaluateMasks(
   const coverage = refTotal > 0 ? refCovered / refTotal : 0;
   const precision = userTotal > 0 ? userMatched / userTotal : 0;
   const f1 = coverage + precision > 0 ? (2 * coverage * precision) / (coverage + precision) : 0;
-  const score = Math.round(f1 * 100);
+  const zoneSim = computeZoneSimilarity(uMask, rMask, evalW, evalH);
+  const combined = (f1 * 0.72 + zoneSim * 0.28) * aspectPenalty;
+  const score = Math.round(combined * 100);
 
   const passed =
     score >= PASS_SCORE_THRESHOLD &&
