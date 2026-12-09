@@ -289,9 +289,33 @@ export function extractInkMaskFromRgba(
   return mask;
 }
 
-export function evaluatePaperPhoto(
-  image: HTMLImageElement,
-  targetText: string
+export interface CropRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Returns a centered horizontal strip (80% width x 36% height) for capturing 1 line of handwriting.
+ */
+export function getCenterStripCropRect(sourceWidth: number, sourceHeight: number): CropRect {
+  if (sourceWidth <= 0 || sourceHeight <= 0) {
+    return { x: 0, y: 0, width: 0, height: 0 };
+  }
+  const width = Math.max(1, Math.round(sourceWidth * 0.8));
+  const height = Math.max(1, Math.round(sourceHeight * 0.36));
+  const x = Math.round((sourceWidth - width) / 2);
+  const y = Math.round((sourceHeight - height) / 2);
+  return { x, y, width, height };
+}
+
+export function evaluatePaperSource(
+  source: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement,
+  sourceW: number,
+  sourceH: number,
+  targetText: string,
+  cropCenterStrip = true
 ): HandwritingResult {
   const width = 320;
   const height = 240;
@@ -322,9 +346,7 @@ export function evaluatePaperPhoto(
   photoCtx.fillStyle = '#FFFFFF';
   photoCtx.fillRect(0, 0, width, height);
 
-  const imgW = image.naturalWidth || image.width;
-  const imgH = image.naturalHeight || image.height;
-  if (imgW <= 0 || imgH <= 0) {
+  if (sourceW <= 0 || sourceH <= 0) {
     return {
       score: 0,
       passed: false,
@@ -334,10 +356,24 @@ export function evaluatePaperPhoto(
     };
   }
 
-  const scale = Math.min(width / imgW, height / imgH);
-  const drawW = imgW * scale;
-  const drawH = imgH * scale;
-  photoCtx.drawImage(image, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
+  const crop = cropCenterStrip
+    ? getCenterStripCropRect(sourceW, sourceH)
+    : { x: 0, y: 0, width: sourceW, height: sourceH };
+
+  const scale = Math.min(width / crop.width, height / crop.height);
+  const drawW = crop.width * scale;
+  const drawH = crop.height * scale;
+  photoCtx.drawImage(
+    source,
+    crop.x,
+    crop.y,
+    crop.width,
+    crop.height,
+    (width - drawW) / 2,
+    (height - drawH) / 2,
+    drawW,
+    drawH
+  );
 
   const { data } = photoCtx.getImageData(0, 0, width, height);
   const userMask = extractInkMaskFromRgba(data, width, height);
@@ -353,6 +389,15 @@ export function evaluatePaperPhoto(
   }
 
   return evaluateMasks(userMask, refMask, width, height, { normalizeBounds: true });
+}
+
+export function evaluatePaperPhoto(
+  image: HTMLImageElement,
+  targetText: string
+): HandwritingResult {
+  const imgW = image.naturalWidth || image.width;
+  const imgH = image.naturalHeight || image.height;
+  return evaluatePaperSource(image, imgW, imgH, targetText, true);
 }
 
 export function evaluateHandwriting(

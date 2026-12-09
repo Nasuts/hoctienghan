@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evaluateMasks, extractInkMaskFromRgba } from '../handwritingCheck';
+import { evaluateMasks, extractInkMaskFromRgba, getCenterStripCropRect } from '../handwritingCheck';
 
 function createMask(width: number, height: number): Uint8Array {
   return new Uint8Array(width * height);
@@ -144,5 +144,22 @@ describe('extractInkMaskFromRgba', () => {
     expect(inkMask[2 * w + 2]).toBe(1);
     expect(inkMask[2 * w + 3]).toBe(1);
     expect(inkMask[0]).toBe(0);
+  });
+});
+
+describe('getCenterStripCropRect', () => {
+  it('crops the centered 80% x 36% horizontal line strip', () => {
+    expect(getCenterStripCropRect(1000, 500)).toEqual({
+      x: 100,
+      y: 160,
+      width: 800,
+      height: 180,
+    });
+    expect(getCenterStripCropRect(0, 100)).toEqual({
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+    });
   });
 });

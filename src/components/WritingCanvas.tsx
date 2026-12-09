@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Camera, Check, CheckCircle2, RotateCcw } from 'lucide-react';
+import { AlertCircle, Camera, Check, CheckCircle2, RotateCcw, Upload, X } from 'lucide-react';
 import type { HandwritingResult } from '../types/learning';
-import { evaluateHandwriting, evaluatePaperPhoto } from '../utils/handwritingCheck';
+import {
+  evaluateHandwriting,
+  evaluatePaperPhoto,
+  evaluatePaperSource,
+  getCenterStripCropRect,
+} from '../utils/handwritingCheck';
 
 export interface WritingCanvasProps {
   targetText: string;
@@ -47,13 +52,28 @@ export function WritingCanvas({
 }: WritingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const isDrawingRef = useRef(false);
   const activePointerIdRef = useRef<number | null>(null);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
   const [result, setResult] = useState<HandwritingResult | null>(null);
   const [paperPreviewUrl, setPaperPreviewUrl] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraOpen(false);
+  }, []);
 
   const clearCanvas = useCallback(() => {
+    stopCamera();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d', { willReadFrequently: true });
     if (canvas && ctx) {
@@ -67,11 +87,26 @@ export function WritingCanvas({
       if (prev) URL.revokeObjectURL(prev);
       return null;
     });
-  }, []);
+  }, [stopCamera]);
 
   useEffect(() => {
     clearCanvas();
   }, [targetText, width, height, clearCanvas]);
+
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, [stopCamera]);
+
+  useEffect(() => {
+    if (cameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => {
+        // Ignore autoplay promise rejection
+      });
+    }
+  }, [cameraOpen]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -139,6 +174,71 @@ export function WritingCanvas({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const checkResult = evaluateHandwriting(canvas, targetText, { normalizeBounds });
+    setResult(checkResult);
+    if (checkResult.passed) {
+      onPass?.();
+    }
+  };
+
+  const handleOpenCamera = async () => {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== 'function'
+    ) {
+      fileInputRef.current?.click();
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch {
+      // Fallback to file picker if camera permission denied or unsupported
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleCaptureFromCamera = () => {
+    const video = videoRef.current;
+    if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) return;
+
+    const crop = getCenterStripCropRect(video.videoWidth, video.videoHeight);
+    const thumbCanvas = document.createElement('canvas');
+    thumbCanvas.width = crop.width;
+    thumbCanvas.height = crop.height;
+    const thumbCtx = thumbCanvas.getContext('2d');
+    if (thumbCtx) {
+      thumbCtx.drawImage(
+        video,
+        crop.x,
+        crop.y,
+        crop.width,
+        crop.height,
+        0,
+        0,
+        crop.width,
+        crop.height
+      );
+      const dataUrl = thumbCanvas.toDataURL('image/jpeg', 0.85);
+      setPaperPreviewUrl((prev) => {
+        if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+        return dataUrl;
+      });
+    }
+
+    const checkResult = evaluatePaperSource(
+      video,
+      video.videoWidth,
+      video.videoHeight,
+      targetText,
+      true
+    );
+    stopCamera();
     setResult(checkResult);
     if (checkResult.passed) {
       onPass?.();
@@ -289,11 +389,11 @@ export function WritingCanvas({
         <button
           type="button"
           className="btn"
-          onClick={() => fileInputRef.current?.click()}
-          title="Viết 1 chữ/từ lên giấy trắng rồi chụp hoặc tải ảnh lên để chấm"
+          onClick={cameraOpen ? stopCamera : handleOpenCamera}
+          title="Mở camera đặt 1 dòng chữ vào khung giữa để chấm"
         >
-          <Camera size={18} aria-hidden="true" />
-          <span>Chụp ảnh giấy</span>
+          {cameraOpen ? <X size={18} aria-hidden="true" /> : <Camera size={18} aria-hidden="true" />}
+          <span>{cameraOpen ? 'Đóng camera' : 'Chụp ảnh giấy'}</span>
         </button>
         <input
           ref={fileInputRef}
@@ -304,6 +404,90 @@ export function WritingCanvas({
           onChange={handlePaperFileChange}
         />
       </div>
+
+      {cameraOpen && (
+        <div
+          style={{
+            width: '100%',
+            maxWidth: width,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            padding: 10,
+            borderRadius: 'var(--radius-md)',
+            border: '2px solid var(--color-primary)',
+            background: '#0F172A',
+          }}
+        >
+          <div
+            style={{
+              position: 'relative',
+              width: '100%',
+              aspectRatio: '4 / 3',
+              overflow: 'hidden',
+              borderRadius: 'var(--radius-sm)',
+            }}
+          >
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              autoPlay
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            />
+            {/* Center 1-line strip overlay (80% width x 36% height) */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: '10%',
+                top: '32%',
+                width: '80%',
+                height: '36%',
+                border: '2px solid #FFFFFF',
+                borderRadius: 8,
+                boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.55)',
+                pointerEvents: 'none',
+                display: 'flex',
+                alignItems: 'flex-end',
+                justifyContent: 'center',
+                paddingBottom: 4,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  color: '#FFFFFF',
+                  background: 'rgba(79, 70, 229, 0.85)',
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                }}
+              >
+                Đưa 1 dòng chữ vào khung giữa
+              </span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <button type="button" className="btn btn-success" onClick={handleCaptureFromCamera}>
+              <Camera size={17} aria-hidden="true" />
+              <span>Chụp & Chấm ngay</span>
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                stopCamera();
+                fileInputRef.current?.click();
+              }}
+            >
+              <Upload size={17} aria-hidden="true" />
+              <span>Chọn ảnh</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {paperPreviewUrl && (
         <div
