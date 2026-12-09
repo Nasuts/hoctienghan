@@ -171,6 +171,10 @@ textarea {
   transition: transform 0.08s ease, background-color 0.15s ease, box-shadow 0.08s ease;
 }
 
+.btn svg {
+  flex-shrink: 0;
+}
+
 .btn:hover:not(:disabled) {
   background: var(--color-surface-subtle);
 }

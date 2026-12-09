@@ -162,6 +162,7 @@ export function AlphabetView({
                 className="btn"
                 onClick={() => speakKorean(activeChar.char)}
                 aria-label={`Nghe phát âm chữ ${activeChar.char}`}
+                style={{ flexShrink: 0 }}
               >
                 <Volume2 size={18} aria-hidden="true" />
                 <span>Nghe</span>
