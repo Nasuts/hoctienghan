@@ -36,6 +36,22 @@ export interface ReviewCard {
   targetKorean: string;
   reading: string;
   hint?: string;
+  isCustom?: boolean;
+}
+
+export interface CustomReviewItem {
+  id: string;
+  targetKorean: string;
+  promptVi: string;
+  reading: string;
+  hint?: string;
+}
+
+export interface ReviewItemPatch {
+  targetKorean: string;
+  promptVi: string;
+  reading: string;
+  hint?: string;
 }
 
 export interface HandwritingResult {

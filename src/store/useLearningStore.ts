@@ -1,18 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HANGUL_CHARS } from '../data/hangul';
 import { VOCAB_ITEMS } from '../data/vocab';
-import type { HangulChar, ReviewCard, VocabItem } from '../types/learning';
+import type {
+  CustomReviewItem,
+  HangulChar,
+  ReviewCard,
+  ReviewItemPatch,
+  VocabItem,
+} from '../types/learning';
 
 export const PROGRESS_STORAGE_KEY = 'hangul_studio_progress_v1';
 
 export interface LearningProgress {
   learnedIds: string[];
   masteredReviewIds: string[];
+  customWords: CustomReviewItem[];
+  overrides: Record<string, ReviewItemPatch>;
 }
 
 const DEFAULT_PROGRESS: LearningProgress = {
   learnedIds: [],
   masteredReviewIds: [],
+  customWords: [],
+  overrides: {},
 };
 
 const STARTER_IDS = [
@@ -43,6 +53,58 @@ function uniqueStrings(values: unknown): string[] {
   return result;
 }
 
+function sanitizeCustomWords(values: unknown): CustomReviewItem[] {
+  if (!Array.isArray(values)) return [];
+  const seen = new Set<string>();
+  const result: CustomReviewItem[] = [];
+  for (const item of values) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    if (
+      typeof r.id === 'string' &&
+      r.id.length > 0 &&
+      !seen.has(r.id) &&
+      typeof r.targetKorean === 'string' &&
+      r.targetKorean.trim().length > 0 &&
+      typeof r.promptVi === 'string' &&
+      r.promptVi.trim().length > 0
+    ) {
+      seen.add(r.id);
+      result.push({
+        id: r.id,
+        targetKorean: r.targetKorean.trim(),
+        promptVi: r.promptVi.trim(),
+        reading: typeof r.reading === 'string' ? r.reading.trim() : '',
+        hint: typeof r.hint === 'string' && r.hint.trim() ? r.hint.trim() : undefined,
+      });
+    }
+  }
+  return result;
+}
+
+function sanitizeOverrides(values: unknown): Record<string, ReviewItemPatch> {
+  if (!values || typeof values !== 'object' || Array.isArray(values)) return {};
+  const result: Record<string, ReviewItemPatch> = {};
+  for (const [id, val] of Object.entries(values as Record<string, unknown>)) {
+    if (!val || typeof val !== 'object') continue;
+    const r = val as Record<string, unknown>;
+    if (
+      typeof r.targetKorean === 'string' &&
+      r.targetKorean.trim().length > 0 &&
+      typeof r.promptVi === 'string' &&
+      r.promptVi.trim().length > 0
+    ) {
+      result[id] = {
+        targetKorean: r.targetKorean.trim(),
+        promptVi: r.promptVi.trim(),
+        reading: typeof r.reading === 'string' ? r.reading.trim() : '',
+        hint: typeof r.hint === 'string' && r.hint.trim() ? r.hint.trim() : undefined,
+      };
+    }
+  }
+  return result;
+}
+
 export function loadProgress(): LearningProgress {
   if (typeof window === 'undefined') return { ...DEFAULT_PROGRESS };
   try {
@@ -56,6 +118,8 @@ export function loadProgress(): LearningProgress {
     return {
       learnedIds: uniqueStrings(record.learnedIds),
       masteredReviewIds: uniqueStrings(record.masteredReviewIds),
+      customWords: sanitizeCustomWords(record.customWords),
+      overrides: sanitizeOverrides(record.overrides),
     };
   } catch {
     return { ...DEFAULT_PROGRESS };
@@ -68,6 +132,8 @@ export function saveProgress(progress: LearningProgress): void {
     const sanitized: LearningProgress = {
       learnedIds: uniqueStrings(progress.learnedIds),
       masteredReviewIds: uniqueStrings(progress.masteredReviewIds),
+      customWords: sanitizeCustomWords(progress.customWords),
+      overrides: sanitizeOverrides(progress.overrides),
     };
     window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(sanitized));
   } catch {
@@ -76,20 +142,43 @@ export function saveProgress(progress: LearningProgress): void {
 }
 
 /**
- * Maps learned Hangul character IDs and vocabulary IDs into Vietnamese-front review cards.
+ * Maps learned Hangul character IDs, vocabulary IDs, and custom words into Vietnamese-front review cards.
  */
-export function buildReviewDeck(learnedIds: string[]): ReviewCard[] {
+export function buildReviewDeck(
+  learnedIds: string[],
+  customWords: CustomReviewItem[] = [],
+  overrides: Record<string, ReviewItemPatch> = {}
+): ReviewCard[] {
+  const customById = new Map<string, CustomReviewItem>(
+    customWords.map((item) => [item.id, item])
+  );
   const cards: ReviewCard[] = [];
+
   for (const id of uniqueStrings(learnedIds)) {
+    const custom = customById.get(id);
+    if (custom) {
+      cards.push({
+        id: custom.id,
+        kind: 'vocab',
+        promptVi: custom.promptVi,
+        targetKorean: custom.targetKorean,
+        reading: custom.reading,
+        hint: custom.hint ?? 'Tự thêm',
+        isCustom: true,
+      });
+      continue;
+    }
+
+    const patch = overrides[id];
     const hangul = HANGUL_BY_ID.get(id);
     if (hangul) {
       cards.push({
         id: hangul.id,
         kind: 'hangul',
-        promptVi: `Chữ cái âm "${hangul.viReading}" (${hangul.romanization})`,
-        targetKorean: hangul.char,
-        reading: `${hangul.viReading} (${hangul.romanization})`,
-        hint: hangul.mnemonic,
+        promptVi: patch?.promptVi ?? `Chữ cái âm "${hangul.viReading}" (${hangul.romanization})`,
+        targetKorean: patch?.targetKorean ?? hangul.char,
+        reading: patch ? patch.reading : `${hangul.viReading} (${hangul.romanization})`,
+        hint: patch?.hint ?? hangul.mnemonic,
       });
       continue;
     }
@@ -99,12 +188,14 @@ export function buildReviewDeck(learnedIds: string[]): ReviewCard[] {
       cards.push({
         id: vocab.id,
         kind: 'vocab',
-        promptVi: vocab.meaning,
-        targetKorean: vocab.korean,
-        reading: vocab.viReading
-          ? `${vocab.viReading} (${vocab.romanization})`
-          : vocab.romanization,
-        hint: vocab.topic,
+        promptVi: patch?.promptVi ?? vocab.meaning,
+        targetKorean: patch?.targetKorean ?? vocab.korean,
+        reading: patch
+          ? patch.reading
+          : vocab.viReading
+            ? `${vocab.viReading} (${vocab.romanization})`
+            : vocab.romanization,
+        hint: patch?.hint ?? vocab.topic,
       });
     }
   }
@@ -130,8 +221,8 @@ export function useLearningStore() {
   );
 
   const reviewDeck = useMemo(
-    () => buildReviewDeck(progress.learnedIds),
-    [progress.learnedIds]
+    () => buildReviewDeck(progress.learnedIds, progress.customWords, progress.overrides),
+    [progress.learnedIds, progress.customWords, progress.overrides]
   );
 
   const toggleLearned = useCallback((id: string) => {
@@ -143,7 +234,69 @@ export function useLearningStore() {
       const masteredReviewIds = exists
         ? prev.masteredReviewIds.filter((item) => item !== id)
         : prev.masteredReviewIds;
-      return { learnedIds, masteredReviewIds };
+      return { ...prev, learnedIds, masteredReviewIds };
+    });
+  }, []);
+
+  const addCustomWord = useCallback((input: ReviewItemPatch) => {
+    const targetKorean = input.targetKorean.trim();
+    const promptVi = input.promptVi.trim();
+    if (!targetKorean || !promptVi) return;
+    const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const newItem: CustomReviewItem = {
+      id,
+      targetKorean,
+      promptVi,
+      reading: input.reading.trim(),
+      hint: input.hint?.trim() || 'Tự thêm',
+    };
+    setProgress((prev) => ({
+      ...prev,
+      learnedIds: uniqueStrings([...prev.learnedIds, id]),
+      customWords: [...prev.customWords, newItem],
+    }));
+  }, []);
+
+  const updateDeckItem = useCallback((id: string, patch: ReviewItemPatch) => {
+    const targetKorean = patch.targetKorean.trim();
+    const promptVi = patch.promptVi.trim();
+    if (!targetKorean || !promptVi) return;
+    const cleanPatch: ReviewItemPatch = {
+      targetKorean,
+      promptVi,
+      reading: patch.reading.trim(),
+      hint: patch.hint?.trim() || undefined,
+    };
+    setProgress((prev) => {
+      const isCustom = prev.customWords.some((item) => item.id === id);
+      if (isCustom) {
+        return {
+          ...prev,
+          customWords: prev.customWords.map((item) =>
+            item.id === id ? { ...item, ...cleanPatch } : item
+          ),
+        };
+      }
+      return {
+        ...prev,
+        overrides: {
+          ...prev.overrides,
+          [id]: cleanPatch,
+        },
+      };
+    });
+  }, []);
+
+  const removeFromDeck = useCallback((id: string) => {
+    setProgress((prev) => {
+      const { [id]: _removed, ...restOverrides } = prev.overrides;
+      return {
+        ...prev,
+        learnedIds: prev.learnedIds.filter((item) => item !== id),
+        masteredReviewIds: prev.masteredReviewIds.filter((item) => item !== id),
+        customWords: prev.customWords.filter((item) => item.id !== id),
+        overrides: restOverrides,
+      };
     });
   }, []);
 
@@ -171,6 +324,9 @@ export function useLearningStore() {
     masteredReviewIds: progress.masteredReviewIds,
     reviewDeck,
     toggleLearned,
+    addCustomWord,
+    updateDeckItem,
+    removeFromDeck,
     addStarterPack,
     markReviewMastered,
     isLearned,

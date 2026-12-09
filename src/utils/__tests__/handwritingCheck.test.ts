@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evaluateMasks } from '../handwritingCheck';
+import { evaluateMasks, extractInkMaskFromRgba } from '../handwritingCheck';
 
 function createMask(width: number, height: number): Uint8Array {
   return new Uint8Array(width * height);
@@ -114,5 +114,35 @@ describe('evaluateMasks', () => {
     const result = evaluateMasks(userMask, refMask, W, H, { normalizeBounds: false });
     expect(result.passed).toBe(false);
     expect(result.score).toBeLessThan(30);
+  });
+});
+
+describe('extractInkMaskFromRgba', () => {
+  it('returns empty mask for uniform white paper and extracts dark ink strokes', () => {
+    const w = 10;
+    const h = 10;
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i++) {
+      rgba[i * 4] = 245;
+      rgba[i * 4 + 1] = 245;
+      rgba[i * 4 + 2] = 240;
+      rgba[i * 4 + 3] = 255;
+    }
+
+    const blankMask = extractInkMaskFromRgba(rgba, w, h);
+    expect(blankMask.reduce((sum, v) => sum + v, 0)).toBe(0);
+
+    // Draw dark ink pixels at (2, 2) and (3, 2)
+    for (const x of [2, 3]) {
+      const idx = (2 * w + x) * 4;
+      rgba[idx] = 25;
+      rgba[idx + 1] = 25;
+      rgba[idx + 2] = 30;
+    }
+
+    const inkMask = extractInkMaskFromRgba(rgba, w, h);
+    expect(inkMask[2 * w + 2]).toBe(1);
+    expect(inkMask[2 * w + 3]).toBe(1);
+    expect(inkMask[0]).toBe(0);
   });
 });

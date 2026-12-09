@@ -36,6 +36,9 @@ export default function App() {
     reviewDeck,
     toggleLearned,
     addStarterPack,
+    addCustomWord,
+    updateDeckItem,
+    removeFromDeck,
     markReviewMastered,
   } = useLearningStore();
 
@@ -134,6 +137,9 @@ export default function App() {
             masteredReviewIds={masteredReviewIds}
             onMarkMastered={markReviewMastered}
             onAddStarterPack={addStarterPack}
+            onAddCustomWord={addCustomWord}
+            onUpdateDeckItem={updateDeckItem}
+            onRemoveFromDeck={removeFromDeck}
             onGoToLearn={() => setActiveTab('alphabet')}
           />
         )}

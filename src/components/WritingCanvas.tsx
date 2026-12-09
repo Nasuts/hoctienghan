@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Check, CheckCircle2, RotateCcw } from 'lucide-react';
+import { AlertCircle, Camera, Check, CheckCircle2, RotateCcw } from 'lucide-react';
 import type { HandwritingResult } from '../types/learning';
-import { evaluateHandwriting } from '../utils/handwritingCheck';
+import { evaluateHandwriting, evaluatePaperPhoto } from '../utils/handwritingCheck';
 
 export interface WritingCanvasProps {
   targetText: string;
@@ -46,10 +46,12 @@ export function WritingCanvas({
   height = 240,
 }: WritingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const isDrawingRef = useRef(false);
   const activePointerIdRef = useRef<number | null>(null);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
   const [result, setResult] = useState<HandwritingResult | null>(null);
+  const [paperPreviewUrl, setPaperPreviewUrl] = useState<string | null>(null);
 
   const clearCanvas = useCallback(() => {
     const canvas = canvasRef.current;
@@ -61,6 +63,10 @@ export function WritingCanvas({
     activePointerIdRef.current = null;
     lastPointRef.current = null;
     setResult(null);
+    setPaperPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
   }, []);
 
   useEffect(() => {
@@ -137,6 +143,37 @@ export function WritingCanvas({
     if (checkResult.passed) {
       onPass?.();
     }
+  };
+
+  const handlePaperFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const objectUrl = URL.createObjectURL(file);
+    setPaperPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return objectUrl;
+    });
+
+    const img = new Image();
+    img.onload = () => {
+      const checkResult = evaluatePaperPhoto(img, targetText);
+      setResult(checkResult);
+      if (checkResult.passed) {
+        onPass?.();
+      }
+    };
+    img.onerror = () => {
+      setResult({
+        score: 0,
+        passed: false,
+        coverage: 0,
+        precision: 0,
+        feedback: 'Không đọc được file ảnh này. Hãy thử ảnh khác nhé!',
+      });
+    };
+    img.src = objectUrl;
   };
 
   const cleanText = targetText.trim();
@@ -249,7 +286,47 @@ export function WritingCanvas({
           <Check size={18} aria-hidden="true" />
           <span>Kiểm tra chữ</span>
         </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => fileInputRef.current?.click()}
+          title="Viết 1 chữ/từ lên giấy trắng rồi chụp hoặc tải ảnh lên để chấm"
+        >
+          <Camera size={18} aria-hidden="true" />
+          <span>Chụp ảnh giấy</span>
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={handlePaperFileChange}
+        />
       </div>
+
+      {paperPreviewUrl && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '6px 10px',
+            borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-surface-subtle)',
+            fontSize: '0.8rem',
+            color: 'var(--color-text-muted)',
+          }}
+        >
+          <img
+            src={paperPreviewUrl}
+            alt="Ảnh chữ viết trên giấy"
+            style={{ width: 48, height: 36, objectFit: 'cover', borderRadius: 6 }}
+          />
+          <span>Đang chấm từ ảnh giấy (chụp rõ 1 chữ/từ trên nền trắng sáng)</span>
+        </div>
+      )}
 
       {result && (
         <div

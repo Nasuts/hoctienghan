@@ -18,10 +18,10 @@ describe('learningStore pure helpers', () => {
   });
 
   it('returns empty default state when localStorage is empty or contains corrupted JSON', () => {
-    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [] });
+    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {} });
 
     window.localStorage.setItem(PROGRESS_STORAGE_KEY, '{not-valid-json');
-    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [] });
+    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {} });
 
     window.localStorage.setItem(
       PROGRESS_STORAGE_KEY,
@@ -30,6 +30,8 @@ describe('learningStore pure helpers', () => {
     expect(loadProgress()).toEqual({
       learnedIds: [],
       masteredReviewIds: ['hangul-a'],
+      customWords: [],
+      overrides: {},
     });
   });
 
@@ -37,11 +39,15 @@ describe('learningStore pure helpers', () => {
     saveProgress({
       learnedIds: ['hangul-a', 'vocab-ne', 'hangul-a'],
       masteredReviewIds: ['hangul-a'],
+      customWords: [],
+      overrides: {},
     });
 
     expect(loadProgress()).toEqual({
       learnedIds: ['hangul-a', 'vocab-ne'],
       masteredReviewIds: ['hangul-a'],
+      customWords: [],
+      overrides: {},
     });
   });
 
@@ -98,6 +104,8 @@ describe('useLearningStore hook', () => {
     expect(loadProgress()).toEqual({
       learnedIds: ['hangul-a', 'vocab-bap'],
       masteredReviewIds: ['vocab-bap'],
+      customWords: [],
+      overrides: {},
     });
 
     act(() => {
@@ -111,6 +119,8 @@ describe('useLearningStore hook', () => {
     saveProgress({
       learnedIds: ['vocab-annyeonghaseyo'],
       masteredReviewIds: [],
+      customWords: [],
+      overrides: {},
     });
 
     const { result } = renderHook(() => useLearningStore());
@@ -122,5 +132,48 @@ describe('useLearningStore hook', () => {
     expect(result.current.learnedIds.length).toBeGreaterThanOrEqual(5);
     expect(new Set(result.current.learnedIds).size).toBe(result.current.learnedIds.length);
     expect(result.current.reviewDeck.length).toBe(result.current.learnedIds.length);
+  });
+
+  it('adds custom words, updates built-in or custom items, and removes items from deck', () => {
+    const { result } = renderHook(() => useLearningStore());
+
+    act(() => {
+      result.current.addStarterPack();
+      result.current.addCustomWord({
+        targetKorean: '사랑해',
+        promptVi: 'Anh yêu em',
+        reading: 'sa-rang-hae',
+      });
+    });
+
+    expect(result.current.reviewDeck).toHaveLength(6);
+    const customCard = result.current.reviewDeck.find((c) => c.isCustom);
+    expect(customCard?.targetKorean).toBe('사랑해');
+
+    act(() => {
+      result.current.updateDeckItem('vocab-bap', {
+        targetKorean: '밥',
+        promptVi: 'Cơm trắng',
+        reading: 'bap',
+      });
+      if (customCard) {
+        result.current.updateDeckItem(customCard.id, {
+          targetKorean: '사랑해요',
+          promptVi: 'Tôi yêu bạn',
+          reading: 'sa-rang-hae-yo',
+        });
+      }
+    });
+
+    expect(result.current.reviewDeck.find((c) => c.id === 'vocab-bap')?.promptVi).toBe('Cơm trắng');
+    expect(result.current.reviewDeck.find((c) => c.isCustom)?.targetKorean).toBe('사랑해요');
+
+    act(() => {
+      if (customCard) result.current.removeFromDeck(customCard.id);
+      result.current.removeFromDeck('vocab-bap');
+    });
+
+    expect(result.current.reviewDeck.some((c) => c.id === 'vocab-bap')).toBe(false);
+    expect(result.current.reviewDeck.some((c) => c.isCustom)).toBe(false);
   });
 });

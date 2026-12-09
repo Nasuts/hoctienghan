@@ -220,47 +220,12 @@ function extractAlphaMask(ctx: CanvasRenderingContext2D, width: number, height: 
   return mask;
 }
 
-export function evaluateHandwriting(
-  userCanvas: HTMLCanvasElement,
-  targetText: string,
-  options?: HandwritingCheckOptions
-): HandwritingResult {
-  const { width, height } = userCanvas;
-  const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
-  if (!userCtx || width <= 0 || height <= 0) {
-    return {
-      score: 0,
-      passed: false,
-      coverage: 0,
-      precision: 0,
-      feedback: 'Bạn chưa viết nét nào. Hãy thử viết lên khung nhé!',
-    };
-  }
-
-  const userMask = extractAlphaMask(userCtx, width, height);
-  if (countNonZero(userMask) === 0) {
-    return {
-      score: 0,
-      passed: false,
-      coverage: 0,
-      precision: 0,
-      feedback: 'Bạn chưa viết nét nào. Hãy thử viết lên khung nhé!',
-    };
-  }
-
+function renderReferenceMask(targetText: string, width: number, height: number): Uint8Array | null {
   const refCanvas = document.createElement('canvas');
   refCanvas.width = width;
   refCanvas.height = height;
   const refCtx = refCanvas.getContext('2d', { willReadFrequently: true });
-  if (!refCtx) {
-    return {
-      score: 0,
-      passed: false,
-      coverage: 0,
-      precision: 0,
-      feedback: 'Không thể tạo mẫu tham chiếu trên trình duyệt này.',
-    };
-  }
+  if (!refCtx) return null;
 
   const cleanText = targetText.trim();
   const baseFontSize = Math.round(Math.min(width, height) * 0.68);
@@ -282,6 +247,152 @@ export function evaluateHandwriting(
   refCtx.textBaseline = 'middle';
   refCtx.fillText(cleanText, width / 2, height / 2);
 
-  const refMask = extractAlphaMask(refCtx, width, height);
+  return extractAlphaMask(refCtx, width, height);
+}
+
+/**
+ * Extracts a binary ink mask (1 = dark pen/pencil stroke, 0 = bright paper)
+ * from an RGBA buffer using adaptive luminance thresholding.
+ */
+export function extractInkMaskFromRgba(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number
+): Uint8Array {
+  const total = width * height;
+  const mask = new Uint8Array(total);
+  if (total <= 0 || rgba.length < total * 4) return mask;
+
+  let lumSum = 0;
+  let visibleCount = 0;
+  const lums = new Float32Array(total);
+
+  for (let i = 0; i < total; i++) {
+    const a = rgba[i * 4 + 3];
+    if (a <= 20) continue;
+    const lum = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
+    lums[i] = lum;
+    lumSum += lum;
+    visibleCount++;
+  }
+
+  if (visibleCount === 0) return mask;
+  const meanLum = lumSum / visibleCount;
+  if (meanLum < 50) return mask;
+
+  const threshold = Math.min(185, meanLum - 28);
+  for (let i = 0; i < total; i++) {
+    if (rgba[i * 4 + 3] > 20 && lums[i] < threshold) {
+      mask[i] = 1;
+    }
+  }
+  return mask;
+}
+
+export function evaluatePaperPhoto(
+  image: HTMLImageElement,
+  targetText: string
+): HandwritingResult {
+  const width = 320;
+  const height = 240;
+  if (!targetText.trim()) {
+    return {
+      score: 0,
+      passed: false,
+      coverage: 0,
+      precision: 0,
+      feedback: 'Không có mẫu chữ mục tiêu để kiểm tra.',
+    };
+  }
+
+  const photoCanvas = document.createElement('canvas');
+  photoCanvas.width = width;
+  photoCanvas.height = height;
+  const photoCtx = photoCanvas.getContext('2d', { willReadFrequently: true });
+  if (!photoCtx) {
+    return {
+      score: 0,
+      passed: false,
+      coverage: 0,
+      precision: 0,
+      feedback: 'Không thể xử lý ảnh trên trình duyệt này.',
+    };
+  }
+
+  photoCtx.fillStyle = '#FFFFFF';
+  photoCtx.fillRect(0, 0, width, height);
+
+  const imgW = image.naturalWidth || image.width;
+  const imgH = image.naturalHeight || image.height;
+  if (imgW <= 0 || imgH <= 0) {
+    return {
+      score: 0,
+      passed: false,
+      coverage: 0,
+      precision: 0,
+      feedback: 'Ảnh không hợp lệ. Hãy thử chụp lại rõ hơn.',
+    };
+  }
+
+  const scale = Math.min(width / imgW, height / imgH);
+  const drawW = imgW * scale;
+  const drawH = imgH * scale;
+  photoCtx.drawImage(image, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
+
+  const { data } = photoCtx.getImageData(0, 0, width, height);
+  const userMask = extractInkMaskFromRgba(data, width, height);
+  const refMask = renderReferenceMask(targetText, width, height);
+  if (!refMask) {
+    return {
+      score: 0,
+      passed: false,
+      coverage: 0,
+      precision: 0,
+      feedback: 'Không thể tạo mẫu tham chiếu trên trình duyệt này.',
+    };
+  }
+
+  return evaluateMasks(userMask, refMask, width, height, { normalizeBounds: true });
+}
+
+export function evaluateHandwriting(
+  userCanvas: HTMLCanvasElement,
+  targetText: string,
+  options?: HandwritingCheckOptions
+): HandwritingResult {
+  const { width, height } = userCanvas;
+  const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
+  if (!userCtx || width <= 0 || height <= 0) {
+    return {
+      score: 0,
+      passed: false,
+      coverage: 0,
+      precision: 0,
+      feedback: 'Không thể đọc dữ liệu từ khung vẽ.',
+    };
+  }
+
+  const userMask = extractAlphaMask(userCtx, width, height);
+  if (!targetText.trim()) {
+    return {
+      score: 0,
+      passed: false,
+      coverage: 0,
+      precision: 0,
+      feedback: 'Không có mẫu chữ mục tiêu để kiểm tra.',
+    };
+  }
+
+  const refMask = renderReferenceMask(targetText, width, height);
+  if (!refMask) {
+    return {
+      score: 0,
+      passed: false,
+      coverage: 0,
+      precision: 0,
+      feedback: 'Không thể tạo mẫu tham chiếu trên trình duyệt này.',
+    };
+  }
+
   return evaluateMasks(userMask, refMask, width, height, options);
 }
