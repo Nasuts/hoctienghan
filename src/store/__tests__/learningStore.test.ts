@@ -181,4 +181,31 @@ describe('useLearningStore hook', () => {
     expect(result.current.reviewDeck.some((c) => c.id === 'vocab-bap')).toBe(false);
     expect(result.current.reviewDeck.some((c) => c.isCustom)).toBe(false);
   });
+
+  it('exports and imports progress JSON safely', () => {
+    const { result } = renderHook(() => useLearningStore());
+    act(() => {
+      result.current.addStarterPack();
+      result.current.setTargetTopik(4);
+    });
+
+    const exported = result.current.exportProgressJson();
+    window.localStorage.clear();
+
+    const { result: fresh } = renderHook(() => useLearningStore());
+    expect(fresh.current.learnedIds).toEqual([]);
+
+    let res: { ok: boolean; message: string } = { ok: false, message: '' };
+    act(() => {
+      res = fresh.current.importProgressJson(exported);
+    });
+    expect(res.ok).toBe(true);
+    expect(fresh.current.learnedIds).toHaveLength(5);
+    expect(fresh.current.targetTopik).toBe(4);
+
+    act(() => {
+      res = fresh.current.importProgressJson('{bad json');
+    });
+    expect(res.ok).toBe(false);
+  });
 });

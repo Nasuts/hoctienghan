@@ -115,14 +115,11 @@ function sanitizeOverrides(values: unknown): Record<string, ReviewItemPatch> {
   return result;
 }
 
-export function loadProgress(): LearningProgress {
-  if (typeof window === 'undefined') return { ...DEFAULT_PROGRESS };
+export function parseProgressJson(raw: string): LearningProgress | null {
   try {
-    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_PROGRESS };
     const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') {
-      return { ...DEFAULT_PROGRESS };
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return null;
     }
     const record = parsed as Record<string, unknown>;
     return {
@@ -132,6 +129,17 @@ export function loadProgress(): LearningProgress {
       overrides: sanitizeOverrides(record.overrides),
       targetTopik: sanitizeTopikLevel(record.targetTopik),
     };
+  } catch {
+    return null;
+  }
+}
+
+export function loadProgress(): LearningProgress {
+  if (typeof window === 'undefined') return { ...DEFAULT_PROGRESS };
+  try {
+    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_PROGRESS };
+    return parseProgressJson(raw) ?? { ...DEFAULT_PROGRESS };
   } catch {
     return { ...DEFAULT_PROGRESS };
   }
@@ -342,6 +350,28 @@ export function useLearningStore() {
     setProgress((prev) => ({ ...prev, targetTopik: level }));
   }, []);
 
+  const exportProgressJson = useCallback(() => {
+    return JSON.stringify(progress, null, 2);
+  }, [progress]);
+
+  const importProgressJson = useCallback(
+    (rawJson: string): { ok: boolean; message: string } => {
+      const parsed = parseProgressJson(rawJson);
+      if (!parsed) {
+        return {
+          ok: false,
+          message: 'File sao lưu không đúng định dạng JSON của Hangul Studio.',
+        };
+      }
+      setProgress(parsed);
+      return {
+        ok: true,
+        message: `Đã khôi phục ${parsed.learnedIds.length} mục đã học (TOPIK ${parsed.targetTopik ?? 3}).`,
+      };
+    },
+    []
+  );
+
   const isLearned = useCallback((id: string) => learnedSet.has(id), [learnedSet]);
   const isReviewMastered = useCallback((id: string) => masteredSet.has(id), [masteredSet]);
 
@@ -358,6 +388,8 @@ export function useLearningStore() {
     addBatchLearned,
     markReviewMastered,
     setTargetTopik,
+    exportProgressJson,
+    importProgressJson,
     isLearned,
     isReviewMastered,
   };

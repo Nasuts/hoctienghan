@@ -43,6 +43,8 @@ export default function App() {
     removeFromDeck,
     markReviewMastered,
     setTargetTopik,
+    exportProgressJson,
+    importProgressJson,
   } = useLearningStore();
 
   const handleGoToWrite = (text: string) => {
@@ -184,6 +186,8 @@ export default function App() {
             onAddCustomWord={addCustomWord}
             onUpdateDeckItem={updateDeckItem}
             onRemoveFromDeck={removeFromDeck}
+            onExportBackup={exportProgressJson}
+            onImportBackup={importProgressJson}
             onGoToLearn={() => setActiveTab('alphabet')}
           />
         )}

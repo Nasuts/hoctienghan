@@ -6,6 +6,7 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  Download,
   Eye,
   EyeOff,
   FolderCog,
@@ -17,7 +18,9 @@ import {
   Shuffle,
   Sparkles,
   Trash2,
+  Upload,
   Volume2,
+  Zap,
 } from 'lucide-react';
 import type { ReviewCard, ReviewItemPatch } from '../types/learning';
 import { listenKorean, matchesKoreanSpeech, speakKorean } from '../utils/speech';
@@ -31,6 +34,8 @@ export interface ReviewDeckViewProps {
   onAddCustomWord: (input: ReviewItemPatch) => void;
   onUpdateDeckItem: (id: string, patch: ReviewItemPatch) => void;
   onRemoveFromDeck: (id: string) => void;
+  onExportBackup: () => string;
+  onImportBackup: (rawJson: string) => { ok: boolean; message: string };
   onGoToLearn: () => void;
 }
 
@@ -53,6 +58,8 @@ export function ReviewDeckView({
   onAddCustomWord,
   onUpdateDeckItem,
   onRemoveFromDeck,
+  onExportBackup,
+  onImportBackup,
   onGoToLearn,
 }: ReviewDeckViewProps) {
   const [mode, setMode] = useState<ReviewMode>('overview');
@@ -78,8 +85,10 @@ export function ReviewDeckView({
   const [editKorean, setEditKorean] = useState('');
   const [editMeaning, setEditMeaning] = useState('');
   const [editReading, setEditReading] = useState('');
+  const [backupNotice, setBackupNotice] = useState<{ ok: boolean; message: string } | null>(null);
 
   const stopListeningRef = useRef<(() => void) | null>(null);
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
 
   const stopListening = useCallback(() => {
     if (stopListeningRef.current) {
@@ -131,6 +140,45 @@ export function ReviewDeckView({
     setSessionDone(false);
     resetChallengeState();
     setMode('session');
+  };
+
+  const startQuick10Session = () => {
+    if (reviewDeck.length === 0) return;
+    const unmastered = reviewDeck.filter((c) => !masteredReviewIds.includes(c.id));
+    const mastered = reviewDeck.filter((c) => masteredReviewIds.includes(c.id));
+    const prioritized = [...shuffleCards(unmastered), ...shuffleCards(mastered)].slice(0, 10);
+    setSessionCards(prioritized);
+    setSessionIndex(0);
+    setSessionDone(false);
+    resetChallengeState();
+    setMode('session');
+  };
+
+  const handleExportBackup = () => {
+    const json = onExportBackup();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `hangul-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupNotice({ ok: true, message: 'Đã tải xuống file sao lưu tiến độ.' });
+  };
+
+  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result : '';
+      setBackupNotice(onImportBackup(content));
+    };
+    reader.onerror = () => {
+      setBackupNotice({ ok: false, message: 'Không đọc được file sao lưu này.' });
+    };
+    reader.readAsText(file);
   };
 
   const handleNextCard = () => {
@@ -768,13 +816,17 @@ export function ReviewDeckView({
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 4 }}>
           {reviewDeck.length > 0 ? (
             <>
-              <button type="button" className="btn btn-primary" onClick={startRandomSession}>
+              <button type="button" className="btn btn-primary" onClick={startQuick10Session}>
+                <Zap size={18} aria-hidden="true" />
+                <span>Ôn nhanh {Math.min(10, reviewDeck.length)} từ</span>
+              </button>
+              <button type="button" className="btn" onClick={startRandomSession}>
                 <Shuffle size={18} aria-hidden="true" />
-                <span>Bắt đầu ôn ngẫu nhiên</span>
+                <span>Ôn tất cả ({reviewDeck.length})</span>
               </button>
               <button type="button" className="btn" onClick={() => setMode('manage')}>
                 <FolderCog size={18} aria-hidden="true" />
-                <span>Xem & Quản lý kho ({reviewDeck.length})</span>
+                <span>Quản lý kho ({reviewDeck.length})</span>
               </button>
             </>
           ) : (
@@ -792,6 +844,41 @@ export function ReviewDeckView({
                 <span>Đi đến Bảng chữ cái</span>
               </button>
             </>
+          )}
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 8,
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginTop: 8,
+            paddingTop: 14,
+            borderTop: '1px solid var(--color-border)',
+            width: '100%',
+          }}
+        >
+          <button type="button" className="btn" onClick={handleExportBackup}>
+            <Download size={16} aria-hidden="true" />
+            <span>Xuất sao lưu</span>
+          </button>
+          <button type="button" className="btn" onClick={() => backupInputRef.current?.click()}>
+            <Upload size={16} aria-hidden="true" />
+            <span>Khôi phục từ file</span>
+          </button>
+          <input
+            ref={backupInputRef}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={handleImportFile}
+          />
+          {backupNotice && (
+            <span className={`badge ${backupNotice.ok ? 'badge-success' : 'badge-danger'}`}>
+              {backupNotice.message}
+            </span>
           )}
         </div>
       </div>

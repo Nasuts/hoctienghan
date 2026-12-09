@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Lightbulb, PenLine, PlusCircle, Volume2 } from 'lucide-react';
+import { BookOpen, CheckCircle2, Headphones, Lightbulb, PenLine, PlusCircle, Volume2 } from 'lucide-react';
 import { CONSONANT_CONTRASTS, HANGUL_CHARS } from '../data/hangul';
 import type { HangulGroup } from '../types/learning';
 import { speakKorean } from '../utils/speech';
+import { ListeningQuiz } from './ListeningQuiz';
 
 export interface AlphabetViewProps {
   learnedIds: string[];
@@ -26,6 +27,7 @@ export function AlphabetView({
   onToggleLearned,
   onGoToWrite,
 }: AlphabetViewProps) {
+  const [subMode, setSubMode] = useState<'chart' | 'quiz'>('chart');
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
   const [selectedId, setSelectedId] = useState<string>(HANGUL_CHARS[0]?.id ?? '');
   const [selectedContrastJamo, setSelectedContrastJamo] = useState<string | null>(null);
@@ -59,8 +61,33 @@ export function AlphabetView({
   const displayedExampleMeaning = activeContrastItem?.exampleMeaning ?? activeChar?.exampleMeaning;
 
   return (
-    <section aria-label="Bảng chữ cái Hangul" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="chip-strip" role="group" aria-label="Lọc nhóm chữ cái">
+    <section aria-label="Bảng chữ cái Hangul" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} role="group" aria-label="Chọn chế độ học chữ cái">
+        <button
+          type="button"
+          className={`btn btn-pill ${subMode === 'chart' ? 'is-active' : ''}`}
+          aria-pressed={subMode === 'chart'}
+          onClick={() => setSubMode('chart')}
+        >
+          <BookOpen size={16} aria-hidden="true" />
+          <span>Bảng chữ cái ({HANGUL_CHARS.length})</span>
+        </button>
+        <button
+          type="button"
+          className={`btn btn-pill ${subMode === 'quiz' ? 'is-active' : ''}`}
+          aria-pressed={subMode === 'quiz'}
+          onClick={() => setSubMode('quiz')}
+        >
+          <Headphones size={16} aria-hidden="true" />
+          <span>Nghe & Chọn</span>
+        </button>
+      </div>
+
+      {subMode === 'quiz' ? (
+        <ListeningQuiz />
+      ) : (
+        <>
+          <div className="chip-strip" role="group" aria-label="Lọc nhóm chữ cái">
         {GROUP_OPTIONS.map((option) => (
           <button
             key={option.id}
@@ -323,6 +350,8 @@ export function AlphabetView({
           </div>
         )}
       </div>
+        </>
+      )}
     </section>
   );
 }
