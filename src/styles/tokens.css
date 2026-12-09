@@ -1,0 +1,46 @@
+:root {
+  /* Colors */
+  --color-bg: #F4F6FB;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F8FAFC;
+  --color-primary: #4F46E5;
+  --color-primary-hover: #4338CA;
+  --color-primary-dark: #3730A3;
+  --color-primary-soft: #EEF2FF;
+
+  --color-success: #16A34A;
+  --color-success-solid: #15803D;
+  --color-success-dark: #166534;
+  --color-success-soft: #DCFCE7;
+
+  --color-hint: #D97706;
+  --color-hint-text: #92400E;
+  --color-hint-soft: #FEF3C7;
+
+  --color-danger: #DC2626;
+  --color-danger-text: #991B1B;
+  --color-danger-soft: #FEE2E2;
+
+  --color-text: #0F172A;
+  --color-text-muted: #475569;
+  --color-border: #E2E8F0;
+  --color-border-strong: #CBD5E1;
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-kr: 'Noto Sans KR', 'Plus Jakarta Sans', sans-serif;
+
+  /* Radii */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-card: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-soft: 0 2px 8px rgba(15, 23, 42, 0.05);
+
+  /* Touch & layout */
+  --touch-min: 44px;
+  --max-width: 1080px;
+}
