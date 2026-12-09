@@ -1,0 +1,256 @@
+import { useMemo, useState } from 'react';
+import { CheckCircle2, Lightbulb, PenLine, PlusCircle, Volume2 } from 'lucide-react';
+import { HANGUL_CHARS } from '../data/hangul';
+import type { HangulGroup } from '../types/learning';
+import { speakKorean } from '../utils/speech';
+
+export interface AlphabetViewProps {
+  learnedIds: string[];
+  onToggleLearned: (id: string) => void;
+  onGoToWrite: (text: string) => void;
+}
+
+type GroupFilter = 'all' | HangulGroup;
+
+const GROUP_OPTIONS: { id: GroupFilter; label: string }[] = [
+  { id: 'all', label: 'Tất cả' },
+  { id: 'basic-consonant', label: 'Phụ âm cơ bản' },
+  { id: 'double-consonant', label: 'Phụ âm căng' },
+  { id: 'basic-vowel', label: 'Nguyên âm cơ bản' },
+  { id: 'compound-vowel', label: 'Nguyên âm ghép' },
+];
+
+export function AlphabetView({
+  learnedIds,
+  onToggleLearned,
+  onGoToWrite,
+}: AlphabetViewProps) {
+  const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
+  const [selectedId, setSelectedId] = useState<string>(HANGUL_CHARS[0]?.id ?? '');
+
+  const filteredChars = useMemo(() => {
+    if (groupFilter === 'all') return HANGUL_CHARS;
+    return HANGUL_CHARS.filter((item) => item.group === groupFilter);
+  }, [groupFilter]);
+
+  const activeChar = useMemo(() => {
+    return (
+      filteredChars.find((item) => item.id === selectedId) ??
+      filteredChars[0] ??
+      HANGUL_CHARS[0]
+    );
+  }, [filteredChars, selectedId]);
+
+  const isLearned = activeChar ? learnedIds.includes(activeChar.id) : false;
+
+  return (
+    <section aria-label="Bảng chữ cái Hangul" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} role="group" aria-label="Lọc nhóm chữ cái">
+        {GROUP_OPTIONS.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            className={`btn btn-pill ${groupFilter === option.id ? 'is-active' : ''}`}
+            aria-pressed={groupFilter === option.id}
+            onClick={() => setGroupFilter(option.id)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="split-layout">
+        <div className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+            <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Chọn chữ cái ({filteredChars.length})</h2>
+            <span className="badge badge-success">
+              Đã học {learnedIds.filter((id) => id.startsWith('hangul-')).length}/{HANGUL_CHARS.length}
+            </span>
+          </div>
+
+          <div className="grid-chars">
+            {filteredChars.map((item) => {
+              const selected = activeChar?.id === item.id;
+              const learned = learnedIds.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedId(item.id)}
+                  className={`btn ${selected ? 'btn-primary' : ''}`}
+                  aria-pressed={selected}
+                  style={{
+                    position: 'relative',
+                    flexDirection: 'column',
+                    gap: 2,
+                    padding: '10px 8px',
+                    minHeight: 72,
+                  }}
+                >
+                  {learned && (
+                    <span
+                      aria-label="Đã học"
+                      title="Đã học"
+                      style={{
+                        position: 'absolute',
+                        top: 7,
+                        right: 7,
+                        width: 9,
+                        height: 9,
+                        borderRadius: '9999px',
+                        backgroundColor: selected ? '#FFFFFF' : 'var(--color-success)',
+                      }}
+                    />
+                  )}
+                  <span className="kr-text" style={{ fontSize: '1.5rem', lineHeight: 1.15 }}>
+                    {item.char}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '0.75rem',
+                      fontWeight: 500,
+                      opacity: selected ? 0.92 : 0.78,
+                    }}
+                  >
+                    {item.romanization}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {activeChar && (
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <div
+                  className="kr-text"
+                  style={{
+                    width: 84,
+                    height: 84,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--color-primary-soft)',
+                    color: 'var(--color-primary-dark)',
+                    fontSize: '2.75rem',
+                    fontWeight: 700,
+                    flexShrink: 0,
+                  }}
+                >
+                  {activeChar.char}
+                </div>
+                <div>
+                  {activeChar.name && (
+                    <div className="kr-text" style={{ fontSize: '0.95rem', color: 'var(--color-text-muted)' }}>
+                      {activeChar.name}
+                    </div>
+                  )}
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800 }}>
+                    {activeChar.romanization}
+                  </div>
+                  <div style={{ fontSize: '0.95rem', color: 'var(--color-text-muted)' }}>
+                    Đọc gần giống: <strong style={{ color: 'var(--color-text)' }}>{activeChar.viReading}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="btn"
+                onClick={() => speakKorean(activeChar.char)}
+                aria-label={`Nghe phát âm chữ ${activeChar.char}`}
+              >
+                <Volume2 size={18} aria-hidden="true" />
+                <span>Nghe</span>
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 10,
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--color-hint-soft)',
+                color: 'var(--color-hint-text)',
+                fontSize: '0.93rem',
+              }}
+            >
+              <Lightbulb size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>{activeChar.mnemonic}</span>
+            </div>
+
+            {activeChar.exampleWord && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: '10px 14px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--color-surface-subtle)',
+                  border: '1px solid var(--color-border)',
+                }}
+              >
+                <div>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>Từ ví dụ: </span>
+                  <span className="kr-text" style={{ fontSize: '1.1rem', fontWeight: 700 }}>
+                    {activeChar.exampleWord}
+                  </span>
+                  {activeChar.exampleMeaning && (
+                    <span style={{ color: 'var(--color-text-muted)', fontSize: '0.92rem' }}>
+                      {' '}— {activeChar.exampleMeaning}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => speakKorean(activeChar.exampleWord ?? '')}
+                  aria-label={`Nghe từ ví dụ ${activeChar.exampleWord}`}
+                  style={{ padding: '6px 12px' }}
+                >
+                  <Volume2 size={16} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <button
+                type="button"
+                className={`btn ${isLearned ? 'btn-success' : ''}`}
+                onClick={() => onToggleLearned(activeChar.id)}
+                aria-pressed={isLearned}
+                style={{ flex: '1 1 180px' }}
+              >
+                {isLearned ? (
+                  <CheckCircle2 size={18} aria-hidden="true" />
+                ) : (
+                  <PlusCircle size={18} aria-hidden="true" />
+                )}
+                <span>{isLearned ? 'Đã học' : 'Thêm vào kho ôn'}</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => onGoToWrite(activeChar.char)}
+                style={{ flex: '1 1 180px' }}
+              >
+                <PenLine size={18} aria-hidden="true" />
+                <span>Tập viết chữ này</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default AlphabetView;
