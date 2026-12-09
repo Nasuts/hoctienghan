@@ -75,6 +75,7 @@ describe('learningStore pure helpers', () => {
       targetKorean: '안녕하세요',
       reading: 'an-nhơng-ha-sê-yô (annyeonghaseyo)',
       hint: 'Chào hỏi',
+      level: 1,
     });
   });
 });
