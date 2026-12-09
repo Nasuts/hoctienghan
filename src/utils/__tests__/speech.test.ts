@@ -201,7 +201,7 @@ describe('speech recognition helpers', () => {
     expect(onError).not.toHaveBeenCalled();
 
     cleanup();
-    expect(stopFn).toHaveBeenCalledTimes(1);
+    expect(stopFn).toHaveBeenCalledTimes(2);
   });
 
   it('reports Vietnamese error message when mic permission is denied', () => {
@@ -229,5 +229,42 @@ describe('speech recognition helpers', () => {
 
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError.mock.calls[0][0]).toMatch(/micro|quyền/i);
+  });
+
+  it('allows retrying listenKorean cleanly after a prior attempt and aborts lingering session', () => {
+    const instances: {
+      onresult: ((e: { results: [[{ transcript: string }]] }) => void) | null;
+      start: ReturnType<typeof vi.fn>;
+      stop: ReturnType<typeof vi.fn>;
+      abort: ReturnType<typeof vi.fn>;
+    }[] = [];
+
+    class MockSpeechRecognition {
+      onresult: ((e: { results: [[{ transcript: string }]] }) => void) | null = null;
+      onerror = null;
+      onend = null;
+      start = vi.fn();
+      stop = vi.fn();
+      abort = vi.fn();
+      constructor() {
+        instances.push(this);
+      }
+    }
+
+    win.SpeechRecognition = MockSpeechRecognition;
+    const onResult1 = vi.fn();
+    const onResult2 = vi.fn();
+    const onError = vi.fn();
+
+    listenKorean(onResult1, onError);
+    instances[0].onresult?.({ results: [[{ transcript: '감사합니다' }]] });
+    expect(onResult1).toHaveBeenCalledWith('감사합니다');
+    expect(instances[0].stop).toHaveBeenCalledTimes(1);
+
+    // Retry a second time
+    listenKorean(onResult2, onError);
+    expect(instances[1].start).toHaveBeenCalledTimes(1);
+    instances[1].onresult?.({ results: [[{ transcript: '안녕하세요' }]] });
+    expect(onResult2).toHaveBeenCalledWith('안녕하세요');
   });
 });

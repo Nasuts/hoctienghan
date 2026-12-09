@@ -143,6 +143,8 @@ export function isSpeechRecognitionSupported(): boolean {
   return getSpeechRecognitionCtor() !== null;
 }
 
+let activeRecognition: SpeechRecognitionInstance | null = null;
+
 /**
  * Starts one-shot Korean (`ko-KR`) speech recognition and returns a stop cleanup function.
  */
@@ -158,23 +160,69 @@ export function listenKorean(
     return () => {};
   }
 
+  // Ensure any previous recognition session or TTS is cleanly closed before starting a new one.
+  if (activeRecognition) {
+    try {
+      activeRecognition.abort?.();
+    } catch {
+      try {
+        activeRecognition.stop();
+      } catch {
+        // Ignore cleanup errors.
+      }
+    }
+    activeRecognition = null;
+  }
+
+  if (typeof window !== 'undefined' && window.speechSynthesis) {
+    try {
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {
+      // Ignore TTS cancel errors.
+    }
+  }
+
   let stoppedManually = false;
   let settled = false;
-  const recognition = new Recognition();
+  let recognition: SpeechRecognitionInstance;
+
+  try {
+    recognition = new Recognition();
+  } catch {
+    onError('Không thể khởi động micro. Vui lòng thử lại hoặc dùng nút tự xác nhận.');
+    return () => {};
+  }
+
+  activeRecognition = recognition;
   recognition.lang = 'ko-KR';
   recognition.interimResults = false;
   recognition.continuous = false;
   recognition.maxAlternatives = 1;
 
+  const clearIfActive = () => {
+    if (activeRecognition === recognition) {
+      activeRecognition = null;
+    }
+  };
+
   recognition.onresult = (event) => {
     const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? '';
     if (!transcript) return;
     settled = true;
+    clearIfActive();
+    try {
+      recognition.stop();
+    } catch {
+      // Ignore stop errors after result.
+    }
     onResult(transcript);
   };
 
   recognition.onerror = (event) => {
     const code = event.error ?? '';
+    clearIfActive();
     if (stoppedManually && code === 'aborted') return;
     settled = true;
     onError(
@@ -184,6 +232,7 @@ export function listenKorean(
   };
 
   recognition.onend = () => {
+    clearIfActive();
     if (!stoppedManually && !settled) {
       onError(SPEECH_ERROR_MESSAGES['no-speech']);
     }
@@ -192,12 +241,14 @@ export function listenKorean(
   try {
     recognition.start();
   } catch {
+    clearIfActive();
     onError('Không thể khởi động micro. Vui lòng thử lại hoặc dùng nút tự xác nhận.');
     return () => {};
   }
 
   return () => {
     stoppedManually = true;
+    clearIfActive();
     try {
       recognition.stop();
     } catch {
