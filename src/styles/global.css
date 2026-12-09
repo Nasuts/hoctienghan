@@ -116,18 +116,21 @@ textarea {
   cursor: not-allowed;
 }
 
-.btn-primary {
+.btn-primary,
+.btn-pill.is-active {
   background: var(--color-primary);
   border-color: var(--color-primary-dark);
   box-shadow: 0 3px 0 var(--color-primary-dark);
   color: #FFFFFF;
 }
 
-.btn-primary:hover:not(:disabled) {
+.btn-primary:hover:not(:disabled),
+.btn-pill.is-active:hover:not(:disabled) {
   background: var(--color-primary-hover);
 }
 
-.btn-primary:active:not(:disabled) {
+.btn-primary:active:not(:disabled),
+.btn-pill.is-active:active:not(:disabled) {
   box-shadow: 0 1px 0 var(--color-primary-dark);
 }
 
@@ -149,13 +152,6 @@ textarea {
 .btn-pill {
   border-radius: var(--radius-pill);
   padding: 8px 16px;
-}
-
-.btn-pill.is-active {
-  background: var(--color-primary);
-  border-color: var(--color-primary-dark);
-  box-shadow: 0 3px 0 var(--color-primary-dark);
-  color: #FFFFFF;
 }
 
 /* Responsive Grids */
