@@ -18,12 +18,12 @@ import type { TabId } from './types/learning';
 
 const TOTAL_LEARNING_ITEMS = HANGUL_CHARS.length + VOCAB_ITEMS.length;
 
-const NAV_TABS: { id: TabId; label: string; Icon: typeof BookOpen }[] = [
-  { id: 'alphabet', label: 'Bảng chữ cái', Icon: BookOpen },
-  { id: 'write', label: 'Tập viết', Icon: PenLine },
-  { id: 'builder', label: 'Ghép vần', Icon: Blocks },
-  { id: 'vocab', label: 'Từ vựng', Icon: GraduationCap },
-  { id: 'review', label: 'Ôn tập', Icon: RotateCcw },
+const NAV_TABS: { id: TabId; label: string; shortLabel: string; Icon: typeof BookOpen }[] = [
+  { id: 'alphabet', label: 'Bảng chữ cái', shortLabel: 'Chữ cái', Icon: BookOpen },
+  { id: 'write', label: 'Tập viết', shortLabel: 'Tập viết', Icon: PenLine },
+  { id: 'builder', label: 'Ghép vần', shortLabel: 'Ghép vần', Icon: Blocks },
+  { id: 'vocab', label: 'Từ vựng', shortLabel: 'Từ vựng', Icon: GraduationCap },
+  { id: 'review', label: 'Ôn tập', shortLabel: 'Ôn tập', Icon: RotateCcw },
 ];
 
 export default function App() {
@@ -47,21 +47,21 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div className="app-header-top">
           <div className="app-brand">
             <span
               className="kr-text"
               aria-hidden="true"
               style={{
-                width: 36,
-                height: 36,
+                width: 34,
+                height: 34,
                 borderRadius: 'var(--radius-sm)',
                 background: 'var(--color-primary)',
                 color: '#FFFFFF',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '1.2rem',
+                fontSize: '1.1rem',
                 fontWeight: 700,
               }}
             >
@@ -76,28 +76,21 @@ export default function App() {
         </div>
 
         <nav className="app-nav" aria-label="Điều hướng chính">
-          {NAV_TABS.map(({ id, label, Icon }) => {
+          {NAV_TABS.map(({ id, label, shortLabel, Icon }) => {
             const active = activeTab === id;
             return (
               <button
                 key={id}
                 type="button"
-                className={`btn btn-pill ${active ? 'is-active' : ''}`}
+                className={`nav-tab-btn ${active ? 'is-active' : ''}`}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveTab(id)}
               >
-                <Icon size={17} aria-hidden="true" />
-                <span>{label}</span>
+                <Icon size={18} aria-hidden="true" />
+                <span className="nav-label-full">{label}</span>
+                <span className="nav-label-short">{shortLabel}</span>
                 {id === 'review' && (
-                  <span
-                    className="badge"
-                    style={{
-                      padding: '2px 7px',
-                      fontSize: '0.75rem',
-                      background: active ? 'rgba(255, 255, 255, 0.22)' : 'var(--color-primary-soft)',
-                      color: active ? '#FFFFFF' : 'var(--color-primary-dark)',
-                    }}
-                  >
+                  <span className="nav-tab-badge">
                     {reviewDeck.length}
                   </span>
                 )}
