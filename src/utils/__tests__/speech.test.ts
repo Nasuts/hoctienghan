@@ -1,0 +1,197 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  isSpeechRecognitionSupported,
+  listenKorean,
+  matchesKoreanSpeech,
+  speakKorean,
+} from '../speech';
+
+describe('matchesKoreanSpeech', () => {
+  it('ignores punctuation and whitespace when comparing Korean text', () => {
+    expect(matchesKoreanSpeech('안녕하세요.', '안녕하세요')).toBe(true);
+    expect(matchesKoreanSpeech('  안녕히  가세요! ', '안녕히 가세요')).toBe(true);
+    expect(matchesKoreanSpeech('사랑해요?', '사랑해요')).toBe(true);
+  });
+
+  it('returns false for different Korean words or empty inputs', () => {
+    expect(matchesKoreanSpeech('감사합니다', '안녕하세요')).toBe(false);
+    expect(matchesKoreanSpeech('', '안녕하세요')).toBe(false);
+    expect(matchesKoreanSpeech('...', '안녕하세요')).toBe(false);
+    expect(matchesKoreanSpeech('안녕하세요', '')).toBe(false);
+  });
+});
+
+describe('speakKorean', () => {
+  const originalSpeechSynthesis = window.speechSynthesis;
+  const originalUtterance = globalThis.SpeechSynthesisUtterance;
+
+  afterEach(() => {
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      writable: true,
+      value: originalSpeechSynthesis,
+    });
+    globalThis.SpeechSynthesisUtterance = originalUtterance;
+  });
+
+  it('is a safe no-op when speechSynthesis is unavailable', () => {
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+    expect(() => speakKorean('안녕하세요')).not.toThrow();
+  });
+
+  it('speaks Korean text with ko-KR lang when speechSynthesis is available', () => {
+    const cancel = vi.fn();
+    const speak = vi.fn();
+
+    class MockUtterance {
+      text: string;
+      lang = '';
+      rate = 1;
+      constructor(text: string) {
+        this.text = text;
+      }
+    }
+
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      writable: true,
+      value: { cancel, speak },
+    });
+    globalThis.SpeechSynthesisUtterance =
+      MockUtterance as unknown as typeof SpeechSynthesisUtterance;
+
+    speakKorean(' 안녕하세요 ');
+
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenCalledTimes(1);
+    const spokenUtterance = speak.mock.calls[0][0] as MockUtterance;
+    expect(spokenUtterance.text).toBe('안녕하세요');
+    expect(spokenUtterance.lang).toBe('ko-KR');
+  });
+
+  it('does not speak empty or whitespace-only text', () => {
+    const cancel = vi.fn();
+    const speak = vi.fn();
+
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      writable: true,
+      value: { cancel, speak },
+    });
+
+    speakKorean('   ');
+    expect(speak).not.toHaveBeenCalled();
+  });
+});
+
+describe('speech recognition helpers', () => {
+  const win = window as unknown as Record<string, unknown>;
+  const originalSR = win.SpeechRecognition;
+  const originalWebkitSR = win.webkitSpeechRecognition;
+
+  afterEach(() => {
+    win.SpeechRecognition = originalSR;
+    win.webkitSpeechRecognition = originalWebkitSR;
+  });
+
+  it('reports unsupported and calls onError gracefully when SpeechRecognition is missing', () => {
+    delete win.SpeechRecognition;
+    delete win.webkitSpeechRecognition;
+
+    expect(isSpeechRecognitionSupported()).toBe(false);
+
+    const onResult = vi.fn();
+    const onError = vi.fn();
+    const stop = listenKorean(onResult, onError);
+
+    expect(onResult).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(typeof onError.mock.calls[0][0]).toBe('string');
+    expect(onError.mock.calls[0][0].length).toBeGreaterThan(0);
+    expect(() => stop()).not.toThrow();
+  });
+
+  it('configures ko-KR recognition, forwards transcripts, and stops on cleanup', () => {
+    const start = vi.fn();
+    const stopFn = vi.fn();
+    let instance: {
+      lang: string;
+      interimResults: boolean;
+      continuous: boolean;
+      onresult: ((event: unknown) => void) | null;
+      onerror: ((event: unknown) => void) | null;
+      onend: (() => void) | null;
+      start: () => void;
+      stop: () => void;
+    } | null = null;
+
+    class MockSpeechRecognition {
+      lang = '';
+      interimResults = true;
+      continuous = true;
+      onresult: ((event: unknown) => void) | null = null;
+      onerror: ((event: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start = start;
+      stop = stopFn;
+      constructor() {
+        instance = this;
+      }
+    }
+
+    win.webkitSpeechRecognition = MockSpeechRecognition;
+    delete win.SpeechRecognition;
+
+    expect(isSpeechRecognitionSupported()).toBe(true);
+
+    const onResult = vi.fn();
+    const onError = vi.fn();
+    const cleanup = listenKorean(onResult, onError);
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(instance).not.toBeNull();
+    expect(instance!.lang).toBe('ko-KR');
+    expect(instance!.interimResults).toBe(false);
+    expect(instance!.continuous).toBe(false);
+
+    instance!.onresult?.({
+      results: [[{ transcript: '안녕하세요' }]],
+    });
+    expect(onResult).toHaveBeenCalledWith('안녕하세요');
+    expect(onError).not.toHaveBeenCalled();
+
+    cleanup();
+    expect(stopFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports Vietnamese error message when mic permission is denied', () => {
+    let instance: {
+      onerror: ((event: { error: string }) => void) | null;
+      start: () => void;
+      stop: () => void;
+    } | null = null;
+
+    class MockSpeechRecognition {
+      onerror: ((event: { error: string }) => void) | null = null;
+      start = vi.fn();
+      stop = vi.fn();
+      constructor() {
+        instance = this;
+      }
+    }
+
+    win.SpeechRecognition = MockSpeechRecognition;
+    const onResult = vi.fn();
+    const onError = vi.fn();
+
+    listenKorean(onResult, onError);
+    instance!.onerror?.({ error: 'not-allowed' });
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0]).toMatch(/micro|quyền/i);
+  });
+});

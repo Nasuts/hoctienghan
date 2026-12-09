@@ -1,0 +1,152 @@
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultEventLike {
+  results?: ArrayLike<ArrayLike<SpeechRecognitionAlternativeLike>>;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+}
+
+interface SpeechRecognitionInstance {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  maxAlternatives?: number;
+  onresult: ((event: SpeechRecognitionResultEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort?: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
+
+interface SpeechWindow extends Window {
+  SpeechRecognition?: SpeechRecognitionConstructor;
+  webkitSpeechRecognition?: SpeechRecognitionConstructor;
+}
+
+const SPEECH_ERROR_MESSAGES: Record<string, string> = {
+  'not-allowed': 'Trình duyệt chưa được cấp quyền micro. Vui lòng cho phép micro hoặc dùng nút tự xác nhận.',
+  'service-not-allowed': 'Dịch vụ nhận diện giọng nói bị chặn trên trình duyệt này.',
+  'audio-capture': 'Không tìm thấy micro trên thiết bị.',
+  'no-speech': 'Chưa nghe thấy giọng nói. Hãy thử đọc to và rõ hơn.',
+  network: 'Lỗi kết nối mạng khi nhận diện giọng nói.',
+};
+
+function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as SpeechWindow;
+  const ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+  return typeof ctor === 'function' ? ctor : null;
+}
+
+/**
+ * Pronounces Korean text using the browser Web Speech API (`ko-KR`).
+ * Safely no-ops when speech synthesis is unavailable or text is blank.
+ */
+export function speakKorean(text: string): void {
+  const trimmed = text.trim();
+  if (!trimmed || typeof window === 'undefined') return;
+  const synth = window.speechSynthesis;
+  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
+
+  try {
+    synth.cancel();
+    const utterance = new SpeechSynthesisUtterance(trimmed);
+    utterance.lang = 'ko-KR';
+    utterance.rate = 0.85;
+    synth.speak(utterance);
+  } catch {
+    // Ignore browser speech synthesis failures so UI stays responsive.
+  }
+}
+
+export function isSpeechRecognitionSupported(): boolean {
+  return getSpeechRecognitionCtor() !== null;
+}
+
+/**
+ * Starts one-shot Korean (`ko-KR`) speech recognition and returns a stop cleanup function.
+ */
+export function listenKorean(
+  onResult: (transcript: string) => void,
+  onError: (msg: string) => void
+): () => void {
+  const Recognition = getSpeechRecognitionCtor();
+  if (!Recognition) {
+    onError(
+      'Trình duyệt chưa hỗ trợ nhận diện giọng nói tiếng Hàn. Bạn có thể bấm "Nghe mẫu" và tự xác nhận.'
+    );
+    return () => {};
+  }
+
+  let stoppedManually = false;
+  let settled = false;
+  const recognition = new Recognition();
+  recognition.lang = 'ko-KR';
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = (event) => {
+    const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? '';
+    if (!transcript) return;
+    settled = true;
+    onResult(transcript);
+  };
+
+  recognition.onerror = (event) => {
+    const code = event.error ?? '';
+    if (stoppedManually && code === 'aborted') return;
+    settled = true;
+    onError(
+      SPEECH_ERROR_MESSAGES[code] ??
+        'Không thể nhận diện giọng nói lúc này. Bạn có thể thử lại hoặc tự xác nhận.'
+    );
+  };
+
+  recognition.onend = () => {
+    if (!stoppedManually && !settled) {
+      onError(SPEECH_ERROR_MESSAGES['no-speech']);
+    }
+  };
+
+  try {
+    recognition.start();
+  } catch {
+    onError('Không thể khởi động micro. Vui lòng thử lại hoặc dùng nút tự xác nhận.');
+    return () => {};
+  }
+
+  return () => {
+    stoppedManually = true;
+    try {
+      recognition.stop();
+    } catch {
+      try {
+        recognition.abort?.();
+      } catch {
+        // Ignore cleanup errors.
+      }
+    }
+  };
+}
+
+function normalizeKoreanSpeech(text: string): string {
+  return text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+/**
+ * Compares spoken transcript against target Korean text, ignoring punctuation and whitespace.
+ */
+export function matchesKoreanSpeech(spoken: string, target: string): boolean {
+  const normSpoken = normalizeKoreanSpeech(spoken);
+  const normTarget = normalizeKoreanSpeech(target);
+  if (!normSpoken || !normTarget) return false;
+  return normSpoken === normTarget;
+}
