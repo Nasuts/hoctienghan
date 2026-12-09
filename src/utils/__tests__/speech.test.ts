@@ -3,6 +3,7 @@ import {
   isSpeechRecognitionSupported,
   listenKorean,
   matchesKoreanSpeech,
+  normalizeTextForSpeech,
   pickBestKoreanVoice,
   scoreKoreanSpeech,
   speakKorean,
@@ -33,6 +34,12 @@ describe('scoreKoreanSpeech', () => {
     expect(near.score).toBeGreaterThanOrEqual(80);
     expect(near.matched).toBe(true);
     expect(scoreKoreanSpeech('감사합니다', '안녕하세요').matched).toBe(false);
+  });
+
+  it('expands lone Hangul Jamo to full pronounceable syllables', () => {
+    expect(normalizeTextForSpeech('ㄱ')).toBe('기역, 가');
+    expect(normalizeTextForSpeech('ㅏ')).toBe('아');
+    expect(normalizeTextForSpeech(' 안녕하세요 ')).toBe('안녕하세요');
   });
 });
 
