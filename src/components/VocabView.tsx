@@ -49,7 +49,7 @@ export function VocabView({
 
   return (
     <section aria-label="Từ vựng Flashcard" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} role="group" aria-label="Lọc chủ đề từ vựng">
+      <div className="chip-strip" role="group" aria-label="Lọc chủ đề từ vựng">
         <button
           type="button"
           className={`btn btn-pill ${topicFilter === 'all' ? 'is-active' : ''}`}

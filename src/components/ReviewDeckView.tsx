@@ -41,6 +41,7 @@ export function ReviewDeckView({
   const [speechError, setSpeechError] = useState<string | null>(null);
 
   const stopListeningRef = useRef<(() => void) | null>(null);
+  const challengeRef = useRef<HTMLDivElement | null>(null);
 
   const stopListening = useCallback(() => {
     if (stopListeningRef.current) {
@@ -85,6 +86,9 @@ export function ReviewDeckView({
   const handleSelectCard = (cardId: string) => {
     setSelectedCardId(cardId);
     resetChallengeState();
+    requestAnimationFrame(() => {
+      challengeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
   const handleToggleMic = () => {
@@ -247,7 +251,11 @@ export function ReviewDeckView({
       </div>
 
       {selectedCard && (
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <div
+          ref={challengeRef}
+          className="card"
+          style={{ display: 'flex', flexDirection: 'column', gap: 16, scrollMarginTop: 12 }}
+        >
           <div
             style={{
               display: 'flex',

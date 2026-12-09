@@ -123,7 +123,7 @@ export function WriteView({ initialTarget, onGoToAlphabet }: WriteViewProps) {
         </div>
 
         {pickerMode === 'hangul' ? (
-          <div className="grid-chars">
+          <div className="grid-chars picker-scroll">
             {HANGUL_CHARS.map((item) => {
               const active = selectedText === item.char;
               return (
@@ -146,7 +146,7 @@ export function WriteView({ initialTarget, onGoToAlphabet }: WriteViewProps) {
             })}
           </div>
         ) : (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div className="picker-scroll" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {VOCAB_ITEMS.map((item) => {
               const active = selectedText === item.korean;
               return (

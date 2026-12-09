@@ -45,7 +45,7 @@ export function AlphabetView({
 
   return (
     <section aria-label="Bảng chữ cái Hangul" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} role="group" aria-label="Lọc nhóm chữ cái">
+      <div className="chip-strip" role="group" aria-label="Lọc nhóm chữ cái">
         {GROUP_OPTIONS.map((option) => (
           <button
             key={option.id}
@@ -121,7 +121,7 @@ export function AlphabetView({
         </div>
 
         {activeChar && (
-          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="card mobile-order-first" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                 <div

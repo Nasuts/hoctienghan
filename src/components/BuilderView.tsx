@@ -113,7 +113,7 @@ export function BuilderView({ onGoToWrite }: BuilderViewProps) {
         />
       </div>
 
-      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', textAlign: 'center' }}>
+      <div className="card mobile-order-first" style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center', textAlign: 'center' }}>
         <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
           Âm tiết ghép được
         </div>
