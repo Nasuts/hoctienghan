@@ -57,6 +57,7 @@ function playKoreanAudioFallback(text: string): void {
     const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ko&client=tw-ob&q=${encodeURIComponent(text)}`;
     const audio = new Audio(url);
     audio.volume = 1;
+    audio.playbackRate = 0.9;
     audio.setAttribute('referrerpolicy', 'no-referrer');
     currentFallbackAudio = audio;
     const playPromise = audio.play();
@@ -123,7 +124,7 @@ export function speakKorean(text: string): void {
 
     const utterance = new SpeechSynthesisUtterance(trimmed);
     utterance.lang = 'ko-KR';
-    utterance.rate = 0.95;
+    utterance.rate = 0.8;
     utterance.pitch = 1;
     utterance.volume = 1;
     if (koVoice) {
