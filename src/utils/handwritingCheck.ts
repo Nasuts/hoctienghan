@@ -226,7 +226,7 @@ export function evaluateHandwriting(
   options?: HandwritingCheckOptions
 ): HandwritingResult {
   const { width, height } = userCanvas;
-  const userCtx = userCanvas.getContext('2d');
+  const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
   if (!userCtx || width <= 0 || height <= 0) {
     return {
       score: 0,
@@ -251,7 +251,7 @@ export function evaluateHandwriting(
   const refCanvas = document.createElement('canvas');
   refCanvas.width = width;
   refCanvas.height = height;
-  const refCtx = refCanvas.getContext('2d');
+  const refCtx = refCanvas.getContext('2d', { willReadFrequently: true });
   if (!refCtx) {
     return {
       score: 0,
