@@ -1,30 +1,73 @@
 import { useMemo, useState } from 'react';
 import {
+  BookMarked,
+  Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  GraduationCap,
   PenLine,
   PlusCircle,
   RotateCw,
   Volume2,
 } from 'lucide-react';
+import { GRAMMAR_POINTS } from '../data/grammar';
 import { VOCAB_ITEMS, VOCAB_TOPICS } from '../data/vocab';
 import { speakKorean } from '../utils/speech';
+import { GrammarView } from './GrammarView';
+
+const TODAY_TOPIC_STORAGE_KEY = 'hangul_studio_today_topic_v1';
 
 export interface VocabViewProps {
   learnedIds: string[];
   onToggleLearned: (id: string) => void;
+  onAddBatchLearned: (ids: string[]) => void;
   onGoToWrite: (text: string) => void;
+}
+
+function loadTodayTopic(): string {
+  if (typeof window === 'undefined') return VOCAB_TOPICS[0] ?? 'Chào hỏi';
+  try {
+    const saved = window.localStorage.getItem(TODAY_TOPIC_STORAGE_KEY);
+    if (saved && VOCAB_TOPICS.includes(saved)) return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return VOCAB_TOPICS[0] ?? 'Chào hỏi';
 }
 
 export function VocabView({
   learnedIds,
   onToggleLearned,
+  onAddBatchLearned,
   onGoToWrite,
 }: VocabViewProps) {
-  const [topicFilter, setTopicFilter] = useState<string>('all');
+  const [subTab, setSubTab] = useState<'vocab' | 'grammar'>('vocab');
+  const [todayTopic, setTodayTopic] = useState<string>(() => loadTodayTopic());
+  const [topicFilter, setTopicFilter] = useState<string>(() => loadTodayTopic());
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
+
+  const handleSetTodayTopic = (topic: string) => {
+    setTodayTopic(topic);
+    setTopicFilter(topic);
+    setCurrentIndex(0);
+    setIsFlipped(false);
+    try {
+      window.localStorage.setItem(TODAY_TOPIC_STORAGE_KEY, topic);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const todayTopicIds = useMemo(
+    () => VOCAB_ITEMS.filter((item) => item.topic === todayTopic).map((item) => item.id),
+    [todayTopic]
+  );
+  const todayTopicLearnedCount = useMemo(
+    () => todayTopicIds.filter((id) => learnedIds.includes(id)).length,
+    [todayTopicIds, learnedIds]
+  );
 
   const filteredItems = useMemo(() => {
     if (topicFilter === 'all') return VOCAB_ITEMS;
@@ -48,8 +91,89 @@ export function VocabView({
   };
 
   return (
-    <section aria-label="Từ vựng Flashcard" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="chip-strip" role="group" aria-label="Lọc chủ đề từ vựng">
+    <section aria-label="Từ vựng và Ngữ pháp" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} role="group" aria-label="Chọn mục Từ vựng hoặc Ngữ pháp">
+        <button
+          type="button"
+          className={`btn btn-pill ${subTab === 'vocab' ? 'is-active' : ''}`}
+          aria-pressed={subTab === 'vocab'}
+          onClick={() => setSubTab('vocab')}
+        >
+          <GraduationCap size={17} aria-hidden="true" />
+          <span>Từ vựng ({VOCAB_ITEMS.length})</span>
+        </button>
+        <button
+          type="button"
+          className={`btn btn-pill ${subTab === 'grammar' ? 'is-active' : ''}`}
+          aria-pressed={subTab === 'grammar'}
+          onClick={() => setSubTab('grammar')}
+        >
+          <BookMarked size={17} aria-hidden="true" />
+          <span>Ngữ pháp ({GRAMMAR_POINTS.length})</span>
+        </button>
+      </div>
+
+      {subTab === 'grammar' ? (
+        <GrammarView />
+      ) : (
+        <>
+          <div
+            className="card"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 10,
+              background: 'var(--color-primary-soft)',
+              borderColor: 'var(--color-border-strong)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <Calendar size={18} aria-hidden="true" style={{ color: 'var(--color-primary-dark)' }} />
+              <label htmlFor="today-topic-select" style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--color-primary-dark)' }}>
+                Đề tài hôm nay:
+              </label>
+              <select
+                id="today-topic-select"
+                value={todayTopic}
+                onChange={(e) => handleSetTodayTopic(e.target.value)}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--color-border-strong)',
+                  background: 'var(--color-surface)',
+                  fontWeight: 700,
+                  minHeight: 40,
+                }}
+              >
+                {VOCAB_TOPICS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              <span className="badge badge-success">
+                {todayTopicLearnedCount}/{todayTopicIds.length} đã thêm ôn
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => onAddBatchLearned(todayTopicIds)}
+              disabled={todayTopicLearnedCount === todayTopicIds.length}
+            >
+              <PlusCircle size={17} aria-hidden="true" />
+              <span>
+                {todayTopicLearnedCount === todayTopicIds.length
+                  ? 'Đã thêm cả chủ đề'
+                  : 'Thêm cả chủ đề vào kho ôn'}
+              </span>
+            </button>
+          </div>
+
+          <div className="chip-strip" role="group" aria-label="Lọc chủ đề từ vựng">
         <button
           type="button"
           className={`btn btn-pill ${topicFilter === 'all' ? 'is-active' : ''}`}
@@ -213,6 +337,8 @@ export function VocabView({
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </section>
   );

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Lightbulb, PenLine, PlusCircle, Volume2 } from 'lucide-react';
-import { HANGUL_CHARS } from '../data/hangul';
+import { CONSONANT_CONTRASTS, HANGUL_CHARS } from '../data/hangul';
 import type { HangulGroup } from '../types/learning';
 import { speakKorean } from '../utils/speech';
 
@@ -15,6 +15,7 @@ type GroupFilter = 'all' | HangulGroup;
 const GROUP_OPTIONS: { id: GroupFilter; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
   { id: 'basic-consonant', label: 'Phụ âm cơ bản' },
+  { id: 'aspirated-consonant', label: 'Âm bật hơi (ㅋㅌㅍㅊ)' },
   { id: 'double-consonant', label: 'Phụ âm căng' },
   { id: 'basic-vowel', label: 'Nguyên âm cơ bản' },
   { id: 'compound-vowel', label: 'Nguyên âm ghép' },
@@ -42,6 +43,10 @@ export function AlphabetView({
   }, [filteredChars, selectedId]);
 
   const isLearned = activeChar ? learnedIds.includes(activeChar.id) : false;
+  const contrastGroup = useMemo(() => {
+    if (!activeChar) return null;
+    return CONSONANT_CONTRASTS.find((g) => g.chars.includes(activeChar.char)) ?? null;
+  }, [activeChar]);
 
   return (
     <section aria-label="Bảng chữ cái Hangul" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -184,6 +189,56 @@ export function AlphabetView({
               <Lightbulb size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
               <span>{activeChar.mnemonic}</span>
             </div>
+
+            {contrastGroup && (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  padding: '12px 14px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--color-primary-soft)',
+                  border: '1px solid var(--color-border-strong)',
+                }}
+              >
+                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--color-primary-dark)' }}>
+                  So sánh Thường ↔ Bật hơi ↔ Căng (bấm để nghe từng âm)
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: `repeat(${contrastGroup.items.length}, minmax(0, 1fr))`, gap: 8 }}>
+                  {contrastGroup.items.map((c) => {
+                    const isCurrent = c.jamo === activeChar.char;
+                    return (
+                      <button
+                        key={c.jamo}
+                        type="button"
+                        className={`btn ${isCurrent ? 'btn-primary' : ''}`}
+                        onClick={() => speakKorean(c.syllable)}
+                        style={{
+                          flexDirection: 'column',
+                          gap: 2,
+                          padding: '8px 6px',
+                          minHeight: 68,
+                        }}
+                      >
+                        <span style={{ fontSize: '0.7rem', fontWeight: 700, opacity: 0.9 }}>
+                          {c.type}
+                        </span>
+                        <span className="kr-text" style={{ fontSize: '1.2rem', fontWeight: 800 }}>
+                          {c.syllable}
+                        </span>
+                        <span style={{ fontSize: '0.68rem', opacity: 0.85, textAlign: 'center' }}>
+                          {c.reading.split(' ')[0]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
+                  {contrastGroup.tip}
+                </div>
+              </div>
+            )}
 
             {activeChar.exampleWord && (
               <div

@@ -44,7 +44,8 @@ describe('hangul dataset', () => {
       return acc;
     }, {});
 
-    expect(counts['basic-consonant']).toBe(14);
+    expect(counts['basic-consonant']).toBe(10);
+    expect(counts['aspirated-consonant']).toBe(4);
     expect(counts['double-consonant']).toBe(5);
     expect(counts['basic-vowel']).toBe(10);
     expect(counts['compound-vowel']).toBe(11);
@@ -77,7 +78,7 @@ describe('hangul dataset', () => {
 });
 
 describe('vocabulary dataset', () => {
-  it('contains 10 beginner topics and at least 70 unique vocabulary items', () => {
+  it('contains 12 beginner topics and at least 120 unique vocabulary items', () => {
     expect(VOCAB_TOPICS).toEqual([
       'Chào hỏi',
       'Số đếm',
@@ -89,8 +90,10 @@ describe('vocabulary dataset', () => {
       'Tính từ',
       'Động từ',
       'Màu sắc & Thời tiết',
+      'Mua sắm & Tiền bạc',
+      'Cơ thể & Sức khỏe',
     ]);
-    expect(VOCAB_ITEMS.length).toBeGreaterThanOrEqual(70);
+    expect(VOCAB_ITEMS.length).toBeGreaterThanOrEqual(120);
 
     const ids = new Set(VOCAB_ITEMS.map((v) => v.id));
     expect(ids.size).toBe(VOCAB_ITEMS.length);

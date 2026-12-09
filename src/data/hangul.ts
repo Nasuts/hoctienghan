@@ -112,7 +112,7 @@ export const HANGUL_CHARS: HangulChar[] = [
   {
     id: 'hangul-ch',
     char: 'ㅊ',
-    group: 'basic-consonant',
+    group: 'aspirated-consonant',
     romanization: 'ch',
     viReading: 'ch (bật hơi)',
     mnemonic: 'Chữ ㅈ thêm một chỏm tóc bật hơi lên trên — đọc "ch" đẩy gió mạnh.',
@@ -123,7 +123,7 @@ export const HANGUL_CHARS: HangulChar[] = [
   {
     id: 'hangul-k',
     char: 'ㅋ',
-    group: 'basic-consonant',
+    group: 'aspirated-consonant',
     romanization: 'k',
     viReading: 'kh (bật hơi)',
     mnemonic: 'Chữ ㄱ thêm một gạch giữa giống chìa khóa (Key) — đọc "kh" bật hơi.',
@@ -134,7 +134,7 @@ export const HANGUL_CHARS: HangulChar[] = [
   {
     id: 'hangul-t',
     char: 'ㅌ',
-    group: 'basic-consonant',
+    group: 'aspirated-consonant',
     romanization: 't',
     viReading: 'th (bật hơi)',
     mnemonic: 'Chữ ㄷ thêm gạch giữa giống chữ E ngược — đọc "th" bật hơi mạnh.',
@@ -145,7 +145,7 @@ export const HANGUL_CHARS: HangulChar[] = [
   {
     id: 'hangul-p',
     char: 'ㅍ',
-    group: 'basic-consonant',
+    group: 'aspirated-consonant',
     romanization: 'p',
     viReading: 'ph (bật hơi)',
     mnemonic: 'Giống cột trụ (Pillar) La Mã — mím môi bật hơi mạnh "p/ph".',
@@ -515,4 +515,62 @@ export const FINAL_CONSONANTS: JamoOption[] = [
   { index: 25, jamo: 'ㅌ', romanization: 't', viReading: 't', label: 'ㅌ (t)' },
   { index: 26, jamo: 'ㅍ', romanization: 'p', viReading: 'p', label: 'ㅍ (p)' },
   { index: 27, jamo: 'ㅎ', romanization: 't', viReading: 't', label: 'ㅎ (t)' },
+];
+
+export interface ConsonantContrastGroup {
+  chars: string[];
+  items: {
+    jamo: string;
+    syllable: string;
+    type: 'Thường' | 'Bật hơi' | 'Căng';
+    reading: string;
+  }[];
+  tip: string;
+}
+
+export const CONSONANT_CONTRASTS: ConsonantContrastGroup[] = [
+  {
+    chars: ['ㄱ', 'ㅋ', 'ㄲ'],
+    items: [
+      { jamo: 'ㄱ', syllable: '가', type: 'Thường', reading: 'ga / ca (nhẹ)' },
+      { jamo: 'ㅋ', syllable: '카', type: 'Bật hơi', reading: 'kha (thổi gió mạnh)' },
+      { jamo: 'ㄲ', syllable: '까', type: 'Căng', reading: 'ca (cứng, không gió)' },
+    ],
+    tip: 'Đặt tờ giấy trước miệng: đọc 카 (bật hơi) làm giấy bay mạnh; 가 nhẹ; 까 giữ cổ họng căng, giấy không rung.',
+  },
+  {
+    chars: ['ㄷ', 'ㅌ', 'ㄸ'],
+    items: [
+      { jamo: 'ㄷ', syllable: '다', type: 'Thường', reading: 'ta / đa (nhẹ)' },
+      { jamo: 'ㅌ', syllable: '타', type: 'Bật hơi', reading: 'tha (thổi gió mạnh)' },
+      { jamo: 'ㄸ', syllable: '따', type: 'Căng', reading: 'ta (cứng, không gió)' },
+    ],
+    tip: 'Đầu lưỡi chạm răng trên: 타 (bật hơi) đẩy luồng gió mạnh như chữ "th" bật hơi; 따 bật dứt khoát không có gió.',
+  },
+  {
+    chars: ['ㅂ', 'ㅍ', 'ㅃ'],
+    items: [
+      { jamo: 'ㅂ', syllable: '바', type: 'Thường', reading: 'pa / ba (nhẹ)' },
+      { jamo: 'ㅍ', syllable: '파', type: 'Bật hơi', reading: 'pha (thổi gió mạnh)' },
+      { jamo: 'ㅃ', syllable: '빠', type: 'Căng', reading: 'pa (cứng, không gió)' },
+    ],
+    tip: 'Mím hai môi rồi mở ra: 파 (bật hơi) thổi gió mạnh như "p" tiếng Anh; 빠 nén chặt môi rồi bật ra không gió.',
+  },
+  {
+    chars: ['ㅈ', 'ㅊ', 'ㅉ'],
+    items: [
+      { jamo: 'ㅈ', syllable: '자', type: 'Thường', reading: 'cha (nhẹ)' },
+      { jamo: 'ㅊ', syllable: '차', type: 'Bật hơi', reading: 'cha (thổi gió mạnh)' },
+      { jamo: 'ㅉ', syllable: '짜', type: 'Căng', reading: 'cha (cứng, không gió)' },
+    ],
+    tip: '차 (bật hơi) có nét chỏm trên đầu và đẩy hơi mạnh hơn hẳn 자; 짜 phát âm căng và gọn.',
+  },
+  {
+    chars: ['ㅅ', 'ㅆ'],
+    items: [
+      { jamo: 'ㅅ', syllable: '사', type: 'Thường', reading: 'sa / xa (nhẹ)' },
+      { jamo: 'ㅆ', syllable: '싸', type: 'Căng', reading: 'xa (sắc, nhấn mạnh)' },
+    ],
+    tip: '사 thả lỏng hơi nhẹ; 싸 nén hơi ở răng rồi xì mạnh và dứt khoát hơn.',
+  },
 ];

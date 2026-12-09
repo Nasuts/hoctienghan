@@ -4,6 +4,7 @@ export type HangulGroup =
   | 'basic-vowel'
   | 'compound-vowel'
   | 'basic-consonant'
+  | 'aspirated-consonant'
   | 'double-consonant';
 
 export interface HangulChar {
@@ -60,4 +61,17 @@ export interface HandwritingResult {
   coverage: number;
   precision: number;
   feedback: string;
+}
+
+export interface GrammarPoint {
+  id: string;
+  pattern: string;
+  title: string;
+  meaning: string;
+  usage: string;
+  examples: {
+    korean: string;
+    romanization: string;
+    meaning: string;
+  }[];
 }

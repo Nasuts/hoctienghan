@@ -307,6 +307,14 @@ export function useLearningStore() {
     }));
   }, []);
 
+  const addBatchLearned = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    setProgress((prev) => ({
+      ...prev,
+      learnedIds: uniqueStrings([...prev.learnedIds, ...ids]),
+    }));
+  }, []);
+
   const markReviewMastered = useCallback((id: string, mastered = true) => {
     setProgress((prev) => {
       const masteredReviewIds = mastered
@@ -328,6 +336,7 @@ export function useLearningStore() {
     updateDeckItem,
     removeFromDeck,
     addStarterPack,
+    addBatchLearned,
     markReviewMastered,
     isLearned,
     isReviewMastered,

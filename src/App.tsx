@@ -22,7 +22,7 @@ const NAV_TABS: { id: TabId; label: string; shortLabel: string; Icon: typeof Boo
   { id: 'alphabet', label: 'Bảng chữ cái', shortLabel: 'Chữ cái', Icon: BookOpen },
   { id: 'write', label: 'Tập viết', shortLabel: 'Tập viết', Icon: PenLine },
   { id: 'builder', label: 'Ghép vần', shortLabel: 'Ghép vần', Icon: Blocks },
-  { id: 'vocab', label: 'Từ vựng', shortLabel: 'Từ vựng', Icon: GraduationCap },
+  { id: 'vocab', label: 'Từ & Ngữ pháp', shortLabel: 'Từ & NP', Icon: GraduationCap },
   { id: 'review', label: 'Ôn tập', shortLabel: 'Ôn tập', Icon: RotateCcw },
 ];
 
@@ -36,6 +36,7 @@ export default function App() {
     reviewDeck,
     toggleLearned,
     addStarterPack,
+    addBatchLearned,
     addCustomWord,
     updateDeckItem,
     removeFromDeck,
@@ -127,6 +128,7 @@ export default function App() {
           <VocabView
             learnedIds={learnedIds}
             onToggleLearned={toggleLearned}
+            onAddBatchLearned={addBatchLearned}
             onGoToWrite={handleGoToWrite}
           />
         )}
