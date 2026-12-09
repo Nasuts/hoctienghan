@@ -898,7 +898,7 @@ export const VOCAB_ITEMS: VocabItem[] = [
     exampleMeaning: 'Trái cây Hàn Quốc rất tươi ngon.',
   },
   {
-    id: 'vocab-il',
+    id: 'vocab-ilhada',
     korean: '일하다',
     romanization: 'ilhada',
     meaning: 'Làm việc',
