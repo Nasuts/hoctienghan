@@ -77,15 +77,20 @@ describe('hangul dataset', () => {
 });
 
 describe('vocabulary dataset', () => {
-  it('contains 5 beginner topics and at least 30 unique vocabulary items', () => {
+  it('contains 10 beginner topics and at least 70 unique vocabulary items', () => {
     expect(VOCAB_TOPICS).toEqual([
       'Chào hỏi',
       'Số đếm',
       'Gia đình',
       'Đồ ăn & Đồ uống',
       'Sinh hoạt',
+      'Thời gian',
+      'Địa điểm',
+      'Tính từ',
+      'Động từ',
+      'Màu sắc & Thời tiết',
     ]);
-    expect(VOCAB_ITEMS.length).toBeGreaterThanOrEqual(30);
+    expect(VOCAB_ITEMS.length).toBeGreaterThanOrEqual(70);
 
     const ids = new Set(VOCAB_ITEMS.map((v) => v.id));
     expect(ids.size).toBe(VOCAB_ITEMS.length);
