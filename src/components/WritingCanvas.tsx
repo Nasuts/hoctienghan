@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Camera, Check, CheckCircle2, RotateCcw, Upload, X } from 'lucide-react';
+import { AlertCircle, Camera, Check, CheckCircle2, RotateCcw, Undo2, Upload, X } from 'lucide-react';
 import type { HandwritingResult } from '../types/learning';
 import {
   evaluateHandwriting,
@@ -57,6 +57,8 @@ export function WritingCanvas({
   const isDrawingRef = useRef(false);
   const activePointerIdRef = useRef<number | null>(null);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
+  const historyRef = useRef<ImageData[]>([]);
+  const [canUndo, setCanUndo] = useState(false);
   const [result, setResult] = useState<HandwritingResult | null>(null);
   const [paperPreviewUrl, setPaperPreviewUrl] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -82,6 +84,8 @@ export function WritingCanvas({
     isDrawingRef.current = false;
     activePointerIdRef.current = null;
     lastPointRef.current = null;
+    historyRef.current = [];
+    setCanUndo(false);
     setResult(null);
     setPaperPreviewUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
@@ -108,11 +112,36 @@ export function WritingCanvas({
     }
   }, [cameraOpen]);
 
+  const handleUndo = () => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+    const previous = historyRef.current.pop();
+    if (!canvas || !ctx || !previous) {
+      setCanUndo(false);
+      return;
+    }
+    ctx.putImageData(previous, 0, 0);
+    setCanUndo(historyRef.current.length > 0);
+    setResult(null);
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (isDrawingRef.current) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d', { willReadFrequently: true });
     if (!canvas || !ctx) return;
+
+    try {
+      const snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      historyRef.current.push(snapshot);
+      if (historyRef.current.length > 25) {
+        historyRef.current.shift();
+      }
+      setCanUndo(true);
+    } catch {
+      // Ignore snapshot errors on zero-sized canvas
+    }
 
     e.preventDefault();
     try {
@@ -378,6 +407,10 @@ export function WritingCanvas({
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+        <button type="button" className="btn" onClick={handleUndo} disabled={!canUndo}>
+          <Undo2 size={18} aria-hidden="true" />
+          <span>Hoàn tác</span>
+        </button>
         <button type="button" className="btn" onClick={clearCanvas}>
           <RotateCcw size={18} aria-hidden="true" />
           <span>Xóa viết lại</span>
