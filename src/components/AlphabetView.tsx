@@ -255,7 +255,7 @@ export function AlphabetView({
                         className={`btn ${isCurrent ? 'btn-primary' : ''}`}
                         onClick={() => {
                           setSelectedContrastJamo(c.jamo);
-                          speakKorean(c.syllable);
+                          speakKorean(`${c.syllable}, ${c.exampleWord}`);
                         }}
                         style={{
                           flexDirection: 'column',
