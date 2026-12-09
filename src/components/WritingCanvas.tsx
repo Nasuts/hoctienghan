@@ -150,13 +150,13 @@ export function WritingCanvas({
     : '';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
       <div
         className="writing-canvas-box"
         style={{
           position: 'relative',
-          width,
-          maxWidth: '100%',
+          width: '100%',
+          maxWidth: width,
           aspectRatio: `${width} / ${height}`,
           background: 'var(--color-surface)',
           borderRadius: 'var(--radius-md)',
