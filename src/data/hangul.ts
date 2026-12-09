@@ -524,6 +524,8 @@ export interface ConsonantContrastGroup {
     syllable: string;
     type: 'Thường' | 'Bật hơi' | 'Căng';
     reading: string;
+    exampleWord: string;
+    exampleMeaning: string;
   }[];
   tip: string;
 }
@@ -532,44 +534,44 @@ export const CONSONANT_CONTRASTS: ConsonantContrastGroup[] = [
   {
     chars: ['ㄱ', 'ㅋ', 'ㄲ'],
     items: [
-      { jamo: 'ㄱ', syllable: '가', type: 'Thường', reading: 'ga / ca (nhẹ)' },
-      { jamo: 'ㅋ', syllable: '카', type: 'Bật hơi', reading: 'kha (thổi gió mạnh)' },
-      { jamo: 'ㄲ', syllable: '까', type: 'Căng', reading: 'ca (cứng, không gió)' },
+      { jamo: 'ㄱ', syllable: '가', type: 'Thường', reading: 'ga / ca (nhẹ)', exampleWord: '가방', exampleMeaning: 'cặp sách / túi xách' },
+      { jamo: 'ㅋ', syllable: '카', type: 'Bật hơi', reading: 'kha (thổi gió mạnh)', exampleWord: '카메라', exampleMeaning: 'máy ảnh' },
+      { jamo: 'ㄲ', syllable: '까', type: 'Căng', reading: 'ca (cứng, không gió)', exampleWord: '까마귀', exampleMeaning: 'con quạ' },
     ],
     tip: 'Đặt tờ giấy trước miệng: đọc 카 (bật hơi) làm giấy bay mạnh; 가 nhẹ; 까 giữ cổ họng căng, giấy không rung.',
   },
   {
     chars: ['ㄷ', 'ㅌ', 'ㄸ'],
     items: [
-      { jamo: 'ㄷ', syllable: '다', type: 'Thường', reading: 'ta / đa (nhẹ)' },
-      { jamo: 'ㅌ', syllable: '타', type: 'Bật hơi', reading: 'tha (thổi gió mạnh)' },
-      { jamo: 'ㄸ', syllable: '따', type: 'Căng', reading: 'ta (cứng, không gió)' },
+      { jamo: 'ㄷ', syllable: '다', type: 'Thường', reading: 'ta / đa (nhẹ)', exampleWord: '다리', exampleMeaning: 'cây cầu / chân' },
+      { jamo: 'ㅌ', syllable: '타', type: 'Bật hơi', reading: 'tha (thổi gió mạnh)', exampleWord: '타다', exampleMeaning: 'đi (xe buýt/tàu)' },
+      { jamo: 'ㄸ', syllable: '따', type: 'Căng', reading: 'ta (cứng, không gió)', exampleWord: '딸기', exampleMeaning: 'quả dâu tây' },
     ],
     tip: 'Đầu lưỡi chạm răng trên: 타 (bật hơi) đẩy luồng gió mạnh như chữ "th" bật hơi; 따 bật dứt khoát không có gió.',
   },
   {
     chars: ['ㅂ', 'ㅍ', 'ㅃ'],
     items: [
-      { jamo: 'ㅂ', syllable: '바', type: 'Thường', reading: 'pa / ba (nhẹ)' },
-      { jamo: 'ㅍ', syllable: '파', type: 'Bật hơi', reading: 'pha (thổi gió mạnh)' },
-      { jamo: 'ㅃ', syllable: '빠', type: 'Căng', reading: 'pa (cứng, không gió)' },
+      { jamo: 'ㅂ', syllable: '바', type: 'Thường', reading: 'pa / ba (nhẹ)', exampleWord: '바다', exampleMeaning: 'biển' },
+      { jamo: 'ㅍ', syllable: '파', type: 'Bật hơi', reading: 'pha (thổi gió mạnh)', exampleWord: '파도', exampleMeaning: 'sóng biển' },
+      { jamo: 'ㅃ', syllable: '빠', type: 'Căng', reading: 'pa (cứng, không gió)', exampleWord: '빵', exampleMeaning: 'bánh mì' },
     ],
     tip: 'Mím hai môi rồi mở ra: 파 (bật hơi) thổi gió mạnh như "p" tiếng Anh; 빠 nén chặt môi rồi bật ra không gió.',
   },
   {
     chars: ['ㅈ', 'ㅊ', 'ㅉ'],
     items: [
-      { jamo: 'ㅈ', syllable: '자', type: 'Thường', reading: 'cha (nhẹ)' },
-      { jamo: 'ㅊ', syllable: '차', type: 'Bật hơi', reading: 'cha (thổi gió mạnh)' },
-      { jamo: 'ㅉ', syllable: '짜', type: 'Căng', reading: 'cha (cứng, không gió)' },
+      { jamo: 'ㅈ', syllable: '자', type: 'Thường', reading: 'cha (nhẹ)', exampleWord: '자동차', exampleMeaning: 'xe ô tô' },
+      { jamo: 'ㅊ', syllable: '차', type: 'Bật hơi', reading: 'cha (thổi gió mạnh)', exampleWord: '차', exampleMeaning: 'trà / xe hơi' },
+      { jamo: 'ㅉ', syllable: '짜', type: 'Căng', reading: 'cha (cứng, không gió)', exampleWord: '짜장면', exampleMeaning: 'mì tương đen' },
     ],
     tip: '차 (bật hơi) có nét chỏm trên đầu và đẩy hơi mạnh hơn hẳn 자; 짜 phát âm căng và gọn.',
   },
   {
     chars: ['ㅅ', 'ㅆ'],
     items: [
-      { jamo: 'ㅅ', syllable: '사', type: 'Thường', reading: 'sa / xa (nhẹ)' },
-      { jamo: 'ㅆ', syllable: '싸', type: 'Căng', reading: 'xa (sắc, nhấn mạnh)' },
+      { jamo: 'ㅅ', syllable: '사', type: 'Thường', reading: 'sa / xa (nhẹ)', exampleWord: '사과', exampleMeaning: 'quả táo' },
+      { jamo: 'ㅆ', syllable: '싸', type: 'Căng', reading: 'xa (sắc, nhấn mạnh)', exampleWord: '싸다', exampleMeaning: 'rẻ / gói đồ' },
     ],
     tip: '사 thả lỏng hơi nhẹ; 싸 nén hơi ở răng rồi xì mạnh và dứt khoát hơn.',
   },

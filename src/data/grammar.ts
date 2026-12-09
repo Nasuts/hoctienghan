@@ -229,4 +229,156 @@ export const GRAMMAR_POINTS: GrammarPoint[] = [
       },
     ],
   },
+  {
+    id: 'grammar-an',
+    pattern: '안 + V/A',
+    title: 'Không... (Phủ định ngắn)',
+    meaning: 'Phủ định hành động hoặc trạng thái (không làm / không như thế).',
+    usage: 'Đặt 안 ngay trước động từ/tính từ. Với động từ dạng N+하다 (như 공부하다) đặt 안 giữa: 공부 안 해요.',
+    examples: [
+      {
+        korean: '오늘 학교에 안 가요.',
+        romanization: 'oneul hakgyoe an gayo',
+        meaning: 'Hôm nay tôi không đi học.',
+      },
+      {
+        korean: '김치가 안 매워요.',
+        romanization: 'kimchiga an maewoyo',
+        meaning: 'Kim chi không cay.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-mot',
+    pattern: '못 + V',
+    title: 'Không thể... (Do hoàn cảnh/khả năng)',
+    meaning: 'Muốn làm nhưng không thể làm được vì thiếu khả năng hoặc có lý do khách quan.',
+    usage: 'Đặt 못 trước động từ. Với dạng N+하다 thì tách ra: 운동 못 해요.',
+    examples: [
+      {
+        korean: '바빠서 못 가요.',
+        romanization: 'bappaseo mot gayo',
+        meaning: 'Vì bận nên tôi không đi được.',
+      },
+      {
+        korean: '매운 음식을 못 먹어요.',
+        romanization: 'maeun eumsigeul mot meogeoyo',
+        meaning: 'Tôi không ăn được đồ cay.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-future',
+    pattern: 'V + (으)ㄹ 거예요',
+    title: 'Sẽ... (Thì tương lai)',
+    meaning: 'Diễn tả kế hoạch, dự định hoặc suy đoán trong tương lai.',
+    usage: 'Có patchim + 을 거예요; không có patchim + ㄹ 거예요.',
+    examples: [
+      {
+        korean: '내일 친구를 만날 거예요.',
+        romanization: 'naeil chingureul mannal geoyeyo',
+        meaning: 'Ngày mai tôi sẽ gặp bạn.',
+      },
+      {
+        korean: '집에서 쉴 거예요.',
+        romanization: 'jibeseo swil geoyeyo',
+        meaning: 'Tôi sẽ nghỉ ngơi ở nhà.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-go',
+    pattern: 'V/A + 고',
+    title: 'Và / Rồi... (Nối hành động, tính chất)',
+    meaning: 'Liệt kê hai tính chất hoặc nối hai hành động xảy ra tuần tự.',
+    usage: 'Bỏ 다 rồi gắn thẳng + 고 vào gốc động từ/tính từ.',
+    examples: [
+      {
+        korean: '이 방은 넓고 깨끗해요.',
+        romanization: 'i bangeun neolpgo kkaekkeuthaeyo',
+        meaning: 'Căn phòng này rộng và sạch sẽ.',
+      },
+      {
+        korean: '밥을 먹고 커피를 마셔요.',
+        romanization: 'babeul meokgo keopireul masyeoyo',
+        meaning: 'Tôi ăn cơm rồi uống cà phê.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-aseo',
+    pattern: 'V/A + 아서 / 어서 / 해서',
+    title: 'Vì... nên... (Nguyên nhân - Kết quả)',
+    meaning: 'Nêu lý do dẫn đến kết quả ở vế sau (vế sau không dùng câu mệnh lệnh).',
+    usage: 'Chia giống 아요/어요 rồi đổi 요 thành 서.',
+    examples: [
+      {
+        korean: '피곤해서 일찍 자요.',
+        romanization: 'pigonhaeseo iljjik jayo',
+        meaning: 'Vì mệt nên tôi đi ngủ sớm.',
+      },
+      {
+        korean: '비가 와서 집에 있어요.',
+        romanization: 'biga waseo jibe isseoyo',
+        meaning: 'Vì trời mưa nên tôi ở nhà.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-hago',
+    pattern: 'N + 하고 / (이)랑',
+    title: 'Và / Cùng với...',
+    meaning: 'Nối hai danh từ ("A và B") hoặc chỉ người làm cùng ("cùng với ai").',
+    usage: '하고 dùng cho mọi danh từ; (이)랑 có patchim + 이랑, không patchim + 랑.',
+    examples: [
+      {
+        korean: '빵하고 우유를 샀어요.',
+        romanization: 'ppanghago uyureul sasseoyo',
+        meaning: 'Tôi đã mua bánh mì và sữa.',
+      },
+      {
+        korean: '언니랑 같이 가요.',
+        romanization: 'eonnirang gachi gayo',
+        meaning: 'Tôi đi cùng với chị gái.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-buteo-kkaji',
+    pattern: 'N + 부터 ~ N + 까지',
+    title: 'Từ ... đến ... (Thời gian)',
+    meaning: 'Chỉ khoảng thời gian bắt đầu từ mốc nào đến mốc nào.',
+    usage: 'Mốc đầu + 부터, mốc cuối + 까지. (Với địa điểm dùng 에서 ~ 까지).',
+    examples: [
+      {
+        korean: '아침부터 저녁까지 일해요.',
+        romanization: 'achimbuteo jeonyeokkkaji ilhaeyo',
+        meaning: 'Tôi làm việc từ sáng đến tối.',
+      },
+      {
+        korean: '9시부터 수업이 있어요.',
+        romanization: 'ahopsibuteo sueobi isseoyo',
+        meaning: 'Tôi có tiết học từ 9 giờ.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-eureo',
+    pattern: 'V + (으)러 가요 / 와요',
+    title: 'Đi / Đến để làm gì...',
+    meaning: 'Chỉ mục đích của việc di chuyển (đi ăn, đi học, đi mua...).',
+    usage: 'Có patchim + 으러; không patchim + 러; đi với động từ di chuyển 가다/오다.',
+    examples: [
+      {
+        korean: '밥을 먹으러 식당에 가요.',
+        romanization: 'babeul meogeureo sikdange gayo',
+        meaning: 'Tôi đến nhà hàng để ăn cơm.',
+      },
+      {
+        korean: '친구를 만나러 카페에 가요.',
+        romanization: 'chingureul mannareo kapee gayo',
+        meaning: 'Tôi đến quán cà phê để gặp bạn.',
+      },
+    ],
+  },
 ];

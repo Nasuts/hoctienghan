@@ -28,6 +28,7 @@ export function AlphabetView({
 }: AlphabetViewProps) {
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
   const [selectedId, setSelectedId] = useState<string>(HANGUL_CHARS[0]?.id ?? '');
+  const [selectedContrastJamo, setSelectedContrastJamo] = useState<string | null>(null);
 
   const filteredChars = useMemo(() => {
     if (groupFilter === 'all') return HANGUL_CHARS;
@@ -47,6 +48,15 @@ export function AlphabetView({
     if (!activeChar) return null;
     return CONSONANT_CONTRASTS.find((g) => g.chars.includes(activeChar.char)) ?? null;
   }, [activeChar]);
+
+  const activeContrastItem = useMemo(() => {
+    if (!contrastGroup || !activeChar) return null;
+    const targetJamo = selectedContrastJamo ?? activeChar.char;
+    return contrastGroup.items.find((i) => i.jamo === targetJamo) ?? null;
+  }, [contrastGroup, activeChar, selectedContrastJamo]);
+
+  const displayedExampleWord = activeContrastItem?.exampleWord ?? activeChar?.exampleWord;
+  const displayedExampleMeaning = activeContrastItem?.exampleMeaning ?? activeChar?.exampleMeaning;
 
   return (
     <section aria-label="Bảng chữ cái Hangul" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -81,7 +91,10 @@ export function AlphabetView({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setSelectedId(item.id)}
+                  onClick={() => {
+                    setSelectedId(item.id);
+                    setSelectedContrastJamo(null);
+                  }}
                   className={`btn ${selected ? 'btn-primary' : ''}`}
                   aria-pressed={selected}
                   style={{
@@ -207,13 +220,16 @@ export function AlphabetView({
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: `repeat(${contrastGroup.items.length}, minmax(0, 1fr))`, gap: 8 }}>
                   {contrastGroup.items.map((c) => {
-                    const isCurrent = c.jamo === activeChar.char;
+                    const isCurrent = c.jamo === (selectedContrastJamo ?? activeChar.char);
                     return (
                       <button
                         key={c.jamo}
                         type="button"
                         className={`btn ${isCurrent ? 'btn-primary' : ''}`}
-                        onClick={() => speakKorean(c.syllable)}
+                        onClick={() => {
+                          setSelectedContrastJamo(c.jamo);
+                          speakKorean(c.syllable);
+                        }}
                         style={{
                           flexDirection: 'column',
                           gap: 2,
@@ -240,7 +256,7 @@ export function AlphabetView({
               </div>
             )}
 
-            {activeChar.exampleWord && (
+            {displayedExampleWord && (
               <div
                 style={{
                   display: 'flex',
@@ -254,22 +270,24 @@ export function AlphabetView({
                 }}
               >
                 <div>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>Từ ví dụ: </span>
-                  <span className="kr-text" style={{ fontSize: '1.1rem', fontWeight: 700 }}>
-                    {activeChar.exampleWord}
+                  <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
+                    Từ ví dụ{activeContrastItem ? ` (${activeContrastItem.syllable})` : ''}:{' '}
                   </span>
-                  {activeChar.exampleMeaning && (
+                  <span className="kr-text" style={{ fontSize: '1.1rem', fontWeight: 700 }}>
+                    {displayedExampleWord}
+                  </span>
+                  {displayedExampleMeaning && (
                     <span style={{ color: 'var(--color-text-muted)', fontSize: '0.92rem' }}>
-                      {' '}— {activeChar.exampleMeaning}
+                      {' '}— {displayedExampleMeaning}
                     </span>
                   )}
                 </div>
                 <button
                   type="button"
                   className="btn"
-                  onClick={() => speakKorean(activeChar.exampleWord ?? '')}
-                  aria-label={`Nghe từ ví dụ ${activeChar.exampleWord}`}
-                  style={{ padding: '6px 12px' }}
+                  onClick={() => speakKorean(displayedExampleWord)}
+                  aria-label={`Nghe từ ví dụ ${displayedExampleWord}`}
+                  style={{ padding: '6px 12px', flexShrink: 0 }}
                 >
                   <Volume2 size={16} aria-hidden="true" />
                 </button>
