@@ -185,23 +185,14 @@ function speakViaSynthesis(spokenText: string): void {
 }
 
 /**
- * Pronounces Korean text clearly, expanding lone Hangul Jamo to their full reading
- * and preferring natural audio TTS on iOS where built-in compact voices sound clipped.
+ * Pronounces Korean text clearly via Web Speech API (`ko-KR`) synchronously
+ * inside the user gesture (required by iOS Safari), expanding lone Hangul Jamo.
  */
 export function speakKorean(text: string): void {
   const trimmed = text.trim();
   if (!trimmed || typeof window === 'undefined') return;
 
   const spokenText = normalizeTextForSpeech(trimmed);
-  const isIOS =
-    typeof navigator !== 'undefined' &&
-    /\b(iPad|iPhone|iPod)\b/i.test(navigator.userAgent ?? '');
-
-  if (isIOS && navigator.onLine !== false) {
-    playKoreanAudioFallback(spokenText, () => speakViaSynthesis(spokenText));
-    return;
-  }
-
   speakViaSynthesis(spokenText);
 }
 

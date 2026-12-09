@@ -6,10 +6,10 @@ export interface HandwritingCheckOptions {
 
 const NORM_MAX = 72;
 const NORM_MIN = 24;
-const PASS_SCORE_THRESHOLD = 78;
-const MIN_COVERAGE_THRESHOLD = 0.72;
-const MIN_PRECISION_THRESHOLD = 0.72;
-const MIN_ZONE_SIMILARITY = 0.74;
+const PASS_SCORE_THRESHOLD = 62;
+const MIN_COVERAGE_THRESHOLD = 0.50;
+const MIN_PRECISION_THRESHOLD = 0.50;
+const MIN_ZONE_SIMILARITY = 0.64;
 
 interface BoundingBox {
   minX: number;
@@ -238,7 +238,7 @@ export function evaluateMasks(
     rMask = resampleMaskToBox(refMask, width, refBox, evalW, evalH);
   }
 
-  const radius = Math.max(1, Math.round(Math.min(evalW, evalH) * 0.035));
+  const radius = Math.max(2, Math.round(Math.min(evalW, evalH) * 0.06));
   const dilatedUser = dilateMask(uMask, evalW, evalH, radius);
   const dilatedRef = dilateMask(rMask, evalW, evalH, radius);
 

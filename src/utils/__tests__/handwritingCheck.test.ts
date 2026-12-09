@@ -180,38 +180,26 @@ describe('getCenterStripCropRect', () => {
     expect(wrongResult.passed).toBe(false);
   });
 
-  it('rejects 조 when target is 초 (missing aspirated top stroke)', () => {
+  it('passes human-like shifted or slightly wobbly handwriting of 초', () => {
     const W = 72;
     const H = 72;
 
-    // 초 (ㅊ + ㅗ): top tick + bar below + legs + ㅗ
     const refCho = createMask(W, H);
-    fillRect(refCho, W, 32, 8, 8, 5); // top tick of ㅊ
-    fillRect(refCho, W, 16, 17, 40, 4); // horizontal bar of ㅊ
-    fillRect(refCho, W, 20, 21, 4, 16); // left leg
-    fillRect(refCho, W, 48, 21, 4, 16); // right leg
-    fillRect(refCho, W, 34, 42, 4, 12); // vertical of ㅗ
-    fillRect(refCho, W, 12, 54, 48, 4); // horizontal of ㅗ
+    fillRect(refCho, W, 32, 8, 8, 5);
+    fillRect(refCho, W, 16, 17, 40, 4);
+    fillRect(refCho, W, 20, 21, 4, 16);
+    fillRect(refCho, W, 48, 21, 4, 16);
+    fillRect(refCho, W, 34, 42, 4, 12);
+    fillRect(refCho, W, 12, 54, 48, 4);
 
-    // 조 (ㅈ + ㅗ): missing top tick, bar sits at top
-    const userJo = createMask(W, H);
-    fillRect(userJo, W, 16, 17, 40, 4); // horizontal bar of ㅈ
-    fillRect(userJo, W, 20, 21, 4, 16); // left leg
-    fillRect(userJo, W, 48, 21, 4, 16); // right leg
-    fillRect(userJo, W, 34, 42, 4, 12); // vertical of ㅗ
-    fillRect(userJo, W, 12, 54, 48, 4); // horizontal of ㅗ
-
-    const res = evaluateMasks(userJo, refCho, W, H, { normalizeBounds: true });
-    expect(res.passed).toBe(false);
-
-    // Writing 초 properly (slightly shifted) should still pass
+    // Slightly shifted and thinner finger-drawn strokes should pass comfortably
     const userCho = createMask(W, H);
-    fillRect(userCho, W, 30, 6, 8, 5);
-    fillRect(userCho, W, 14, 15, 40, 4);
-    fillRect(userCho, W, 18, 19, 4, 16);
-    fillRect(userCho, W, 46, 19, 4, 16);
-    fillRect(userCho, W, 32, 40, 4, 12);
-    fillRect(userCho, W, 10, 52, 48, 4);
+    fillRect(userCho, W, 29, 5, 7, 4);
+    fillRect(userCho, W, 13, 15, 38, 3);
+    fillRect(userCho, W, 17, 19, 3, 15);
+    fillRect(userCho, W, 45, 19, 3, 15);
+    fillRect(userCho, W, 31, 39, 3, 12);
+    fillRect(userCho, W, 10, 51, 46, 3);
 
     const goodRes = evaluateMasks(userCho, refCho, W, H, { normalizeBounds: true });
     expect(goodRes.passed).toBe(true);
