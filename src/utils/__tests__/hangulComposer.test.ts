@@ -7,7 +7,7 @@ import {
   MEDIAL_VOWELS,
 } from '../../data/hangul';
 import { VOCAB_ITEMS, VOCAB_TOPICS } from '../../data/vocab';
-import { GRAMMAR_QUESTIONS } from '../../data/grammarQuiz';
+import { GRAMMAR_EXAM_SETS, GRAMMAR_QUESTIONS } from '../../data/grammarQuiz';
 
 describe('hangulComposer', () => {
   it('composes basic Hangul syllables from Choseong, Jungseong, and optional Jongseong indices', () => {
@@ -101,10 +101,14 @@ describe('vocabulary dataset', () => {
 });
 
 describe('grammar quiz dataset', () => {
-  it('has unique questions covering TOPIK 1-6 with valid options and answers', () => {
-    expect(GRAMMAR_QUESTIONS.length).toBeGreaterThanOrEqual(30);
+  it('has 6 exam sets and 60 unique questions covering TOPIK 1-6', () => {
+    expect(GRAMMAR_EXAM_SETS).toHaveLength(6);
+    expect(GRAMMAR_QUESTIONS).toHaveLength(60);
     const ids = new Set(GRAMMAR_QUESTIONS.map((q) => q.id));
     expect(ids.size).toBe(GRAMMAR_QUESTIONS.length);
+    for (const setItem of GRAMMAR_EXAM_SETS) {
+      expect(GRAMMAR_QUESTIONS.filter((q) => q.setId === setItem.id)).toHaveLength(10);
+    }
     for (let lvl = 1; lvl <= 6; lvl++) {
       expect(GRAMMAR_QUESTIONS.some((q) => q.level === lvl)).toBe(true);
     }
