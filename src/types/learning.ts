@@ -1,5 +1,7 @@
 export type TabId = 'alphabet' | 'write' | 'builder' | 'vocab' | 'review';
 
+export type TopikLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
 export type HangulGroup =
   | 'basic-vowel'
   | 'compound-vowel'
@@ -25,6 +27,7 @@ export interface VocabItem {
   romanization: string;
   meaning: string;
   topic: string;
+  level: TopikLevel;
   viReading?: string;
   example?: string;
   exampleMeaning?: string;
@@ -37,6 +40,7 @@ export interface ReviewCard {
   targetKorean: string;
   reading: string;
   hint?: string;
+  level?: TopikLevel;
   isCustom?: boolean;
 }
 
@@ -67,6 +71,7 @@ export interface GrammarPoint {
   id: string;
   pattern: string;
   title: string;
+  level: TopikLevel;
   meaning: string;
   usage: string;
   examples: {

@@ -6,6 +6,7 @@ import type {
   HangulChar,
   ReviewCard,
   ReviewItemPatch,
+  TopikLevel,
   VocabItem,
 } from '../types/learning';
 
@@ -16,6 +17,7 @@ export interface LearningProgress {
   masteredReviewIds: string[];
   customWords: CustomReviewItem[];
   overrides: Record<string, ReviewItemPatch>;
+  targetTopik?: TopikLevel;
 }
 
 const DEFAULT_PROGRESS: LearningProgress = {
@@ -23,7 +25,15 @@ const DEFAULT_PROGRESS: LearningProgress = {
   masteredReviewIds: [],
   customWords: [],
   overrides: {},
+  targetTopik: 3,
 };
+
+function sanitizeTopikLevel(val: unknown): TopikLevel {
+  if (typeof val === 'number' && Number.isInteger(val) && val >= 1 && val <= 6) {
+    return val as TopikLevel;
+  }
+  return 3;
+}
 
 const STARTER_IDS = [
   'vocab-annyeonghaseyo',
@@ -120,6 +130,7 @@ export function loadProgress(): LearningProgress {
       masteredReviewIds: uniqueStrings(record.masteredReviewIds),
       customWords: sanitizeCustomWords(record.customWords),
       overrides: sanitizeOverrides(record.overrides),
+      targetTopik: sanitizeTopikLevel(record.targetTopik),
     };
   } catch {
     return { ...DEFAULT_PROGRESS };
@@ -134,6 +145,7 @@ export function saveProgress(progress: LearningProgress): void {
       masteredReviewIds: uniqueStrings(progress.masteredReviewIds),
       customWords: sanitizeCustomWords(progress.customWords),
       overrides: sanitizeOverrides(progress.overrides),
+      targetTopik: sanitizeTopikLevel(progress.targetTopik),
     };
     window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(sanitized));
   } catch {
@@ -179,6 +191,7 @@ export function buildReviewDeck(
         targetKorean: patch?.targetKorean ?? hangul.char,
         reading: patch ? patch.reading : `${hangul.viReading} (${hangul.romanization})`,
         hint: patch?.hint ?? hangul.mnemonic,
+        level: 1,
       });
       continue;
     }
@@ -196,6 +209,7 @@ export function buildReviewDeck(
             ? `${vocab.viReading} (${vocab.romanization})`
             : vocab.romanization,
         hint: patch?.hint ?? vocab.topic,
+        level: vocab.level,
       });
     }
   }
@@ -324,12 +338,17 @@ export function useLearningStore() {
     });
   }, []);
 
+  const setTargetTopik = useCallback((level: TopikLevel) => {
+    setProgress((prev) => ({ ...prev, targetTopik: level }));
+  }, []);
+
   const isLearned = useCallback((id: string) => learnedSet.has(id), [learnedSet]);
   const isReviewMastered = useCallback((id: string) => masteredSet.has(id), [masteredSet]);
 
   return {
     learnedIds: progress.learnedIds,
     masteredReviewIds: progress.masteredReviewIds,
+    targetTopik: progress.targetTopik ?? 3,
     reviewDeck,
     toggleLearned,
     addCustomWord,
@@ -338,6 +357,7 @@ export function useLearningStore() {
     addStarterPack,
     addBatchLearned,
     markReviewMastered,
+    setTargetTopik,
     isLearned,
     isReviewMastered,
   };

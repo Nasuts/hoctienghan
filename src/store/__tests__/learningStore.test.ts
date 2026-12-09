@@ -18,20 +18,21 @@ describe('learningStore pure helpers', () => {
   });
 
   it('returns empty default state when localStorage is empty or contains corrupted JSON', () => {
-    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {} });
+    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {}, targetTopik: 3 });
 
     window.localStorage.setItem(PROGRESS_STORAGE_KEY, '{not-valid-json');
-    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {} });
+    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {}, targetTopik: 3 });
 
     window.localStorage.setItem(
       PROGRESS_STORAGE_KEY,
-      JSON.stringify({ learnedIds: 'bad', masteredReviewIds: [123, 'hangul-a'] })
+      JSON.stringify({ learnedIds: 'bad', masteredReviewIds: [123, 'hangul-a'], targetTopik: 99 })
     );
     expect(loadProgress()).toEqual({
       learnedIds: [],
       masteredReviewIds: ['hangul-a'],
       customWords: [],
       overrides: {},
+      targetTopik: 3,
     });
   });
 
@@ -41,6 +42,7 @@ describe('learningStore pure helpers', () => {
       masteredReviewIds: ['hangul-a'],
       customWords: [],
       overrides: {},
+      targetTopik: 4,
     });
 
     expect(loadProgress()).toEqual({
@@ -48,6 +50,7 @@ describe('learningStore pure helpers', () => {
       masteredReviewIds: ['hangul-a'],
       customWords: [],
       overrides: {},
+      targetTopik: 4,
     });
   });
 
@@ -106,6 +109,7 @@ describe('useLearningStore hook', () => {
       masteredReviewIds: ['vocab-bap'],
       customWords: [],
       overrides: {},
+      targetTopik: 3,
     });
 
     act(() => {

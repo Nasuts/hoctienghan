@@ -12,13 +12,15 @@ import {
   Volume2,
 } from 'lucide-react';
 import { GRAMMAR_POINTS } from '../data/grammar';
-import { VOCAB_ITEMS, VOCAB_TOPICS } from '../data/vocab';
+import { TOPIC_LEVEL_MAP, VOCAB_ITEMS, VOCAB_TOPICS } from '../data/vocab';
+import type { TopikLevel } from '../types/learning';
 import { speakKorean } from '../utils/speech';
 import { GrammarView } from './GrammarView';
 
 const TODAY_TOPIC_STORAGE_KEY = 'hangul_studio_today_topic_v1';
 
 export interface VocabViewProps {
+  targetTopik: TopikLevel;
   learnedIds: string[];
   onToggleLearned: (id: string) => void;
   onAddBatchLearned: (ids: string[]) => void;
@@ -37,6 +39,7 @@ function loadTodayTopic(): string {
 }
 
 export function VocabView({
+  targetTopik,
   learnedIds,
   onToggleLearned,
   onAddBatchLearned,
@@ -47,6 +50,30 @@ export function VocabView({
   const [topicFilter, setTopicFilter] = useState<string>(() => loadTodayTopic());
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
+
+  const availableTopics = useMemo(
+    () => VOCAB_TOPICS.filter((topic) => (TOPIC_LEVEL_MAP[topic] ?? 1) <= targetTopik),
+    [targetTopik]
+  );
+
+  const roadmapVocabItems = useMemo(
+    () => VOCAB_ITEMS.filter((item) => item.level <= targetTopik),
+    [targetTopik]
+  );
+
+  const roadmapGrammarCount = useMemo(
+    () => GRAMMAR_POINTS.filter((item) => item.level <= targetTopik).length,
+    [targetTopik]
+  );
+
+  const activeTodayTopic = availableTopics.includes(todayTopic)
+    ? todayTopic
+    : (availableTopics[0] ?? 'Chào hỏi');
+
+  const activeTopicFilter =
+    topicFilter === 'all' || availableTopics.includes(topicFilter)
+      ? topicFilter
+      : activeTodayTopic;
 
   const handleSetTodayTopic = (topic: string) => {
     setTodayTopic(topic);
@@ -61,8 +88,8 @@ export function VocabView({
   };
 
   const todayTopicIds = useMemo(
-    () => VOCAB_ITEMS.filter((item) => item.topic === todayTopic).map((item) => item.id),
-    [todayTopic]
+    () => roadmapVocabItems.filter((item) => item.topic === activeTodayTopic).map((item) => item.id),
+    [roadmapVocabItems, activeTodayTopic]
   );
   const todayTopicLearnedCount = useMemo(
     () => todayTopicIds.filter((id) => learnedIds.includes(id)).length,
@@ -70,9 +97,9 @@ export function VocabView({
   );
 
   const filteredItems = useMemo(() => {
-    if (topicFilter === 'all') return VOCAB_ITEMS;
-    return VOCAB_ITEMS.filter((item) => item.topic === topicFilter);
-  }, [topicFilter]);
+    if (activeTopicFilter === 'all') return roadmapVocabItems;
+    return roadmapVocabItems.filter((item) => item.topic === activeTopicFilter);
+  }, [roadmapVocabItems, activeTopicFilter]);
 
   const safeIndex = filteredItems.length > 0 ? currentIndex % filteredItems.length : 0;
   const current = filteredItems[safeIndex];
@@ -100,7 +127,7 @@ export function VocabView({
           onClick={() => setSubTab('vocab')}
         >
           <GraduationCap size={17} aria-hidden="true" />
-          <span>Từ vựng ({VOCAB_ITEMS.length})</span>
+          <span>Từ vựng ({roadmapVocabItems.length})</span>
         </button>
         <button
           type="button"
@@ -109,12 +136,12 @@ export function VocabView({
           onClick={() => setSubTab('grammar')}
         >
           <BookMarked size={17} aria-hidden="true" />
-          <span>Ngữ pháp ({GRAMMAR_POINTS.length})</span>
+          <span>Ngữ pháp ({roadmapGrammarCount})</span>
         </button>
       </div>
 
       {subTab === 'grammar' ? (
-        <GrammarView />
+        <GrammarView targetTopik={targetTopik} />
       ) : (
         <>
           <div
@@ -136,7 +163,7 @@ export function VocabView({
               </label>
               <select
                 id="today-topic-select"
-                value={todayTopic}
+                value={activeTodayTopic}
                 onChange={(e) => handleSetTodayTopic(e.target.value)}
                 style={{
                   padding: '8px 12px',
@@ -147,9 +174,9 @@ export function VocabView({
                   minHeight: 40,
                 }}
               >
-                {VOCAB_TOPICS.map((t) => (
+                {availableTopics.map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    [TOPIK {TOPIC_LEVEL_MAP[t] ?? 1}] {t}
                   </option>
                 ))}
               </select>
@@ -176,21 +203,21 @@ export function VocabView({
           <div className="chip-strip" role="group" aria-label="Lọc chủ đề từ vựng">
         <button
           type="button"
-          className={`btn btn-pill ${topicFilter === 'all' ? 'is-active' : ''}`}
-          aria-pressed={topicFilter === 'all'}
+          className={`btn btn-pill ${activeTopicFilter === 'all' ? 'is-active' : ''}`}
+          aria-pressed={activeTopicFilter === 'all'}
           onClick={() => handleSelectTopic('all')}
         >
-          Tất cả ({VOCAB_ITEMS.length})
+          Lộ trình 1→{targetTopik} ({roadmapVocabItems.length})
         </button>
-        {VOCAB_TOPICS.map((topic) => (
+        {availableTopics.map((topic) => (
           <button
             key={topic}
             type="button"
-            className={`btn btn-pill ${topicFilter === topic ? 'is-active' : ''}`}
-            aria-pressed={topicFilter === topic}
+            className={`btn btn-pill ${activeTopicFilter === topic ? 'is-active' : ''}`}
+            aria-pressed={activeTopicFilter === topic}
             onClick={() => handleSelectTopic(topic)}
           >
-            {topic}
+            {topic} (T{TOPIC_LEVEL_MAP[topic] ?? 1})
           </button>
         ))}
       </div>
@@ -198,7 +225,10 @@ export function VocabView({
       {current && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680, width: '100%', margin: '0 auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <span className="badge badge-primary">{current.topic}</span>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="badge badge-hint">TOPIK {current.level}</span>
+              <span className="badge badge-primary">{current.topic}</span>
+            </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {isLearned && <span className="badge badge-success">Đã học</span>}
               <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>

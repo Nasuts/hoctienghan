@@ -14,7 +14,7 @@ import { WriteView } from './components/WriteView';
 import { HANGUL_CHARS } from './data/hangul';
 import { VOCAB_ITEMS } from './data/vocab';
 import { useLearningStore } from './store/useLearningStore';
-import type { TabId } from './types/learning';
+import type { TabId, TopikLevel } from './types/learning';
 
 const TOTAL_LEARNING_ITEMS = HANGUL_CHARS.length + VOCAB_ITEMS.length;
 
@@ -33,6 +33,7 @@ export default function App() {
   const {
     learnedIds,
     masteredReviewIds,
+    targetTopik,
     reviewDeck,
     toggleLearned,
     addStarterPack,
@@ -41,6 +42,7 @@ export default function App() {
     updateDeckItem,
     removeFromDeck,
     markReviewMastered,
+    setTargetTopik,
   } = useLearningStore();
 
   const handleGoToWrite = (text: string) => {
@@ -74,9 +76,48 @@ export default function App() {
             <span>Hangul Studio</span>
           </div>
 
-          <span className="badge badge-primary" aria-label="Tiến độ học tập">
-            Đã học {learnedIds.length}/{TOTAL_LEARNING_ITEMS}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <label
+              htmlFor="target-topik-select"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '4px 10px',
+                borderRadius: 'var(--radius-pill)',
+                background: 'var(--color-hint-soft)',
+                color: 'var(--color-hint-text)',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+              }}
+            >
+              <span>Mục tiêu: Từ 0 →</span>
+              <select
+                id="target-topik-select"
+                aria-label="Chọn mục tiêu TOPIK"
+                value={targetTopik}
+                onChange={(e) => setTargetTopik(Number(e.target.value) as TopikLevel)}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  fontWeight: 800,
+                  color: 'var(--color-hint-text)',
+                  cursor: 'pointer',
+                  padding: 0,
+                }}
+              >
+                {[1, 2, 3, 4, 5, 6].map((lvl) => (
+                  <option key={lvl} value={lvl}>
+                    TOPIK {lvl}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <span className="badge badge-primary" aria-label="Tiến độ học tập">
+              Đã học {learnedIds.length}/{TOTAL_LEARNING_ITEMS}
+            </span>
+          </div>
         </div>
 
         <nav className="app-nav" aria-label="Điều hướng chính">
@@ -126,6 +167,7 @@ export default function App() {
 
         {activeTab === 'vocab' && (
           <VocabView
+            targetTopik={targetTopik}
             learnedIds={learnedIds}
             onToggleLearned={toggleLearned}
             onAddBatchLearned={addBatchLearned}
