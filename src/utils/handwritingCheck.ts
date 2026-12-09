@@ -6,9 +6,10 @@ export interface HandwritingCheckOptions {
 
 const NORM_MAX = 72;
 const NORM_MIN = 24;
-const PASS_SCORE_THRESHOLD = 60;
-const MIN_COVERAGE_THRESHOLD = 0.45;
-const MIN_PRECISION_THRESHOLD = 0.45;
+const PASS_SCORE_THRESHOLD = 78;
+const MIN_COVERAGE_THRESHOLD = 0.72;
+const MIN_PRECISION_THRESHOLD = 0.72;
+const MIN_ZONE_SIMILARITY = 0.74;
 
 interface BoundingBox {
   minX: number;
@@ -91,30 +92,36 @@ function computeZoneSimilarity(
   width: number,
   height: number
 ): number {
-  const uZones = new Float64Array(9);
-  const rZones = new Float64Array(9);
+  const GRID = 5;
+  const CELLS = GRID * GRID;
+  const uZones = new Float64Array(CELLS);
+  const rZones = new Float64Array(CELLS);
+  let uSum = 0;
+  let rSum = 0;
 
   for (let y = 0; y < height; y++) {
-    const zy = Math.min(2, Math.floor((y * 3) / height));
+    const zy = Math.min(GRID - 1, Math.floor((y * GRID) / height));
     const row = y * width;
     for (let x = 0; x < width; x++) {
-      const zx = Math.min(2, Math.floor((x * 3) / width));
-      const zIdx = zy * 3 + zx;
-      if (uMask[row + x] > 0) uZones[zIdx]++;
-      if (rMask[row + x] > 0) rZones[zIdx]++;
+      const zx = Math.min(GRID - 1, Math.floor((x * GRID) / width));
+      const zIdx = zy * GRID + zx;
+      if (uMask[row + x] > 0) {
+        uZones[zIdx]++;
+        uSum++;
+      }
+      if (rMask[row + x] > 0) {
+        rZones[zIdx]++;
+        rSum++;
+      }
     }
   }
 
-  let dot = 0;
-  let uNorm = 0;
-  let rNorm = 0;
-  for (let i = 0; i < 9; i++) {
-    dot += uZones[i] * rZones[i];
-    uNorm += uZones[i] * uZones[i];
-    rNorm += rZones[i] * rZones[i];
+  if (uSum <= 0 || rSum <= 0) return 0;
+  let l1Diff = 0;
+  for (let i = 0; i < CELLS; i++) {
+    l1Diff += Math.abs(uZones[i] / uSum - rZones[i] / rSum);
   }
-  if (uNorm <= 0 || rNorm <= 0) return 0;
-  return dot / (Math.sqrt(uNorm) * Math.sqrt(rNorm));
+  return Math.max(0, 1 - 0.5 * l1Diff);
 }
 
 function dilateMask(mask: Uint8Array, width: number, height: number, radius: number): Uint8Array {
@@ -231,7 +238,7 @@ export function evaluateMasks(
     rMask = resampleMaskToBox(refMask, width, refBox, evalW, evalH);
   }
 
-  const radius = Math.max(2, Math.round(Math.min(evalW, evalH) * 0.065));
+  const radius = Math.max(1, Math.round(Math.min(evalW, evalH) * 0.035));
   const dilatedUser = dilateMask(uMask, evalW, evalH, radius);
   const dilatedRef = dilateMask(rMask, evalW, evalH, radius);
 
@@ -256,13 +263,14 @@ export function evaluateMasks(
   const precision = userTotal > 0 ? userMatched / userTotal : 0;
   const f1 = coverage + precision > 0 ? (2 * coverage * precision) / (coverage + precision) : 0;
   const zoneSim = computeZoneSimilarity(uMask, rMask, evalW, evalH);
-  const combined = (f1 * 0.72 + zoneSim * 0.28) * aspectPenalty;
+  const combined = (f1 * 0.6 + zoneSim * 0.4) * aspectPenalty;
   const score = Math.round(combined * 100);
 
   const passed =
     score >= PASS_SCORE_THRESHOLD &&
     coverage >= MIN_COVERAGE_THRESHOLD &&
-    precision >= MIN_PRECISION_THRESHOLD;
+    precision >= MIN_PRECISION_THRESHOLD &&
+    zoneSim >= MIN_ZONE_SIMILARITY;
 
   return {
     score,
