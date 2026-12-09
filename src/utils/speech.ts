@@ -45,24 +45,71 @@ function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
   return typeof ctor === 'function' ? ctor : null;
 }
 
+let currentFallbackAudio: HTMLAudioElement | null = null;
+
+function playKoreanAudioFallback(text: string): void {
+  if (typeof Audio === 'undefined') return;
+  try {
+    if (currentFallbackAudio) {
+      currentFallbackAudio.pause();
+      currentFallbackAudio = null;
+    }
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ko&client=tw-ob&q=${encodeURIComponent(text)}`;
+    const audio = new Audio(url);
+    audio.setAttribute('referrerpolicy', 'no-referrer');
+    currentFallbackAudio = audio;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Ignore autoplay or network errors cleanly.
+      });
+    }
+  } catch {
+    // Ignore audio fallback errors.
+  }
+}
+
 /**
- * Pronounces Korean text using the browser Web Speech API (`ko-KR`).
- * Safely no-ops when speech synthesis is unavailable or text is blank.
+ * Pronounces Korean text using the browser Web Speech API (`ko-KR`),
+ * with mobile-safe voice selection and audio fallback when no Korean voice is installed.
  */
 export function speakKorean(text: string): void {
   const trimmed = text.trim();
   if (!trimmed || typeof window === 'undefined') return;
+
   const synth = window.speechSynthesis;
-  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
+  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+    playKoreanAudioFallback(trimmed);
+    return;
+  }
 
   try {
-    synth.cancel();
+    const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
+    const koVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ko'));
+
+    // If the device has loaded its voice list and has zero Korean voices, use audio fallback synchronously
+    // inside the user click gesture so mobile browsers do not block playback.
+    if (voices.length > 0 && !koVoice) {
+      playKoreanAudioFallback(trimmed);
+      return;
+    }
+
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+    }
+
     const utterance = new SpeechSynthesisUtterance(trimmed);
     utterance.lang = 'ko-KR';
     utterance.rate = 0.85;
+    if (koVoice) {
+      utterance.voice = koVoice;
+    }
+    utterance.onerror = () => {
+      playKoreanAudioFallback(trimmed);
+    };
     synth.speak(utterance);
   } catch {
-    // Ignore browser speech synthesis failures so UI stays responsive.
+    playKoreanAudioFallback(trimmed);
   }
 }
 

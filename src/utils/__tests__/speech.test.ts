@@ -59,18 +59,44 @@ describe('speakKorean', () => {
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
       writable: true,
-      value: { cancel, speak },
+      value: { cancel, speak, speaking: false, pending: false, getVoices: () => [] },
     });
     globalThis.SpeechSynthesisUtterance =
       MockUtterance as unknown as typeof SpeechSynthesisUtterance;
 
     speakKorean(' 안녕하세요 ');
 
-    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(cancel).not.toHaveBeenCalled();
     expect(speak).toHaveBeenCalledTimes(1);
     const spokenUtterance = speak.mock.calls[0][0] as MockUtterance;
     expect(spokenUtterance.text).toBe('안녕하세요');
     expect(spokenUtterance.lang).toBe('ko-KR');
+  });
+
+  it('cancels prior utterance only when speaking or pending', () => {
+    const cancel = vi.fn();
+    const speak = vi.fn();
+
+    class MockUtterance {
+      text: string;
+      lang = '';
+      rate = 1;
+      constructor(text: string) {
+        this.text = text;
+      }
+    }
+
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      writable: true,
+      value: { cancel, speak, speaking: true, pending: false, getVoices: () => [] },
+    });
+    globalThis.SpeechSynthesisUtterance =
+      MockUtterance as unknown as typeof SpeechSynthesisUtterance;
+
+    speakKorean('가');
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenCalledTimes(1);
   });
 
   it('does not speak empty or whitespace-only text', () => {
