@@ -56,6 +56,7 @@ function playKoreanAudioFallback(text: string): void {
     }
     const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ko&client=tw-ob&q=${encodeURIComponent(text)}`;
     const audio = new Audio(url);
+    audio.volume = 1;
     audio.setAttribute('referrerpolicy', 'no-referrer');
     currentFallbackAudio = audio;
     const playPromise = audio.play();
@@ -85,7 +86,11 @@ export function speakKorean(text: string): void {
 
   try {
     const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
-    const koVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ko'));
+    const koVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ko'));
+    const koVoice =
+      koVoices.find((v) => v.lang.toLowerCase() === 'ko-kr' && v.localService) ??
+      koVoices.find((v) => v.lang.toLowerCase() === 'ko-kr') ??
+      koVoices[0];
 
     // If the device has loaded its voice list and has zero Korean voices, use audio fallback synchronously
     // inside the user click gesture so mobile browsers do not block playback.
@@ -100,7 +105,9 @@ export function speakKorean(text: string): void {
 
     const utterance = new SpeechSynthesisUtterance(trimmed);
     utterance.lang = 'ko-KR';
-    utterance.rate = 0.85;
+    utterance.rate = 0.95;
+    utterance.pitch = 1;
+    utterance.volume = 1;
     if (koVoice) {
       utterance.voice = koVoice;
     }
