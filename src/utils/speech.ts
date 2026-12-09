@@ -70,6 +70,28 @@ function playKoreanAudioFallback(text: string): void {
   }
 }
 
+const NOVELTY_VOICE_PATTERN = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
+
+export function pickBestKoreanVoice<T extends { lang: string; name?: string; localService?: boolean }>(
+  voices: T[]
+): T | undefined {
+  const koVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ko'));
+  if (koVoices.length === 0) return undefined;
+
+  const natural = koVoices.filter((v) => !NOVELTY_VOICE_PATTERN.test(v.name ?? ''));
+  const pool = natural.length > 0 ? natural : koVoices;
+
+  return (
+    pool.find((v) => /yuna/i.test(v.name ?? '') && /enhanced|premium/i.test(v.name ?? '')) ??
+    pool.find((v) => /yuna/i.test(v.name ?? '')) ??
+    pool.find((v) => /sora/i.test(v.name ?? '')) ??
+    pool.find((v) => /sunhi|heami|google/i.test(v.name ?? '')) ??
+    pool.find((v) => v.lang.toLowerCase() === 'ko-kr' && v.localService) ??
+    pool.find((v) => v.lang.toLowerCase() === 'ko-kr') ??
+    pool[0]
+  );
+}
+
 /**
  * Pronounces Korean text using the browser Web Speech API (`ko-KR`),
  * with mobile-safe voice selection and audio fallback when no Korean voice is installed.
@@ -86,11 +108,7 @@ export function speakKorean(text: string): void {
 
   try {
     const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
-    const koVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ko'));
-    const koVoice =
-      koVoices.find((v) => v.lang.toLowerCase() === 'ko-kr' && v.localService) ??
-      koVoices.find((v) => v.lang.toLowerCase() === 'ko-kr') ??
-      koVoices[0];
+    const koVoice = pickBestKoreanVoice(voices);
 
     // If the device has loaded its voice list and has zero Korean voices, use audio fallback synchronously
     // inside the user click gesture so mobile browsers do not block playback.

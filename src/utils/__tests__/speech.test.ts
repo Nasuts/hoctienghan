@@ -3,6 +3,7 @@ import {
   isSpeechRecognitionSupported,
   listenKorean,
   matchesKoreanSpeech,
+  pickBestKoreanVoice,
   speakKorean,
 } from '../speech';
 
@@ -97,6 +98,15 @@ describe('speakKorean', () => {
     speakKorean('가');
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(speak).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefers Yuna over iOS novelty/male voices like Eddy', () => {
+    const picked = pickBestKoreanVoice([
+      { lang: 'ko-KR', name: 'Eddy (Korean (South Korea))', localService: true },
+      { lang: 'ko-KR', name: 'Grandpa (Korean (South Korea))', localService: true },
+      { lang: 'ko-KR', name: 'Yuna', localService: true },
+    ]);
+    expect(picked?.name).toBe('Yuna');
   });
 
   it('does not speak empty or whitespace-only text', () => {
