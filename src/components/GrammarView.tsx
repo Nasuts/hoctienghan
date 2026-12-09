@@ -1,18 +1,26 @@
 import { useMemo, useState } from 'react';
-import { BookMarked, Volume2 } from 'lucide-react';
+import { BookMarked, ClipboardCheck, Volume2 } from 'lucide-react';
 import { GRAMMAR_POINTS } from '../data/grammar';
+import { GRAMMAR_QUESTIONS } from '../data/grammarQuiz';
 import type { TopikLevel } from '../types/learning';
 import { speakKorean } from '../utils/speech';
+import { GrammarQuiz } from './GrammarQuiz';
 
 export interface GrammarViewProps {
   targetTopik: TopikLevel;
 }
 
 export function GrammarView({ targetTopik }: GrammarViewProps) {
+  const [grammarMode, setGrammarMode] = useState<'study' | 'quiz'>('study');
   const [levelFilter, setLevelFilter] = useState<'roadmap' | TopikLevel>('roadmap');
 
   const roadmapPoints = useMemo(
     () => GRAMMAR_POINTS.filter((item) => item.level <= targetTopik),
+    [targetTopik]
+  );
+
+  const roadmapQuestionCount = useMemo(
+    () => GRAMMAR_QUESTIONS.filter((q) => q.level <= targetTopik).length,
     [targetTopik]
   );
 
@@ -28,33 +36,58 @@ export function GrammarView({ targetTopik }: GrammarViewProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 'var(--radius-sm)',
-            background: 'var(--color-primary-soft)',
-            color: 'var(--color-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          }}
-        >
-          <BookMarked size={22} aria-hidden="true" />
+      <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div
+            style={{
+              width: 42,
+              height: 42,
+              borderRadius: 'var(--radius-sm)',
+              background: 'var(--color-primary-soft)',
+              color: 'var(--color-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <BookMarked size={22} aria-hidden="true" />
+          </div>
+          <div>
+            <h2 style={{ margin: 0, fontSize: '1.08rem' }}>
+              Ngữ pháp lộ trình 1 → TOPIK {targetTopik} ({roadmapPoints.length} mẫu)
+            </h2>
+            <p style={{ margin: '2px 0 0', fontSize: '0.86rem', color: 'var(--color-text-muted)' }}>
+              Học mẫu câu rồi làm bộ đề trắc nghiệm để nhớ chắc cách chia.
+            </p>
+          </div>
         </div>
-        <div>
-          <h2 style={{ margin: 0, fontSize: '1.08rem' }}>
-            Ngữ pháp lộ trình 1 → TOPIK {targetTopik} ({roadmapPoints.length} mẫu)
-          </h2>
-          <p style={{ margin: '2px 0 0', fontSize: '0.86rem', color: 'var(--color-text-muted)' }}>
-            Học lần lượt từ TOPIK 1 đến mục tiêu TOPIK {targetTopik} của bạn.
-          </p>
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} role="group" aria-label="Chế độ học hoặc làm đề ngữ pháp">
+          <button
+            type="button"
+            className={`btn btn-pill ${grammarMode === 'study' ? 'is-active' : ''}`}
+            onClick={() => setGrammarMode('study')}
+          >
+            <BookMarked size={16} aria-hidden="true" />
+            <span>Mẫu câu ({roadmapPoints.length})</span>
+          </button>
+          <button
+            type="button"
+            className={`btn btn-pill ${grammarMode === 'quiz' ? 'is-active' : ''}`}
+            onClick={() => setGrammarMode('quiz')}
+          >
+            <ClipboardCheck size={16} aria-hidden="true" />
+            <span>Bộ đề ôn ({roadmapQuestionCount} câu)</span>
+          </button>
         </div>
       </div>
 
-      <div className="chip-strip" role="group" aria-label="Lọc ngữ pháp theo cấp TOPIK">
+      {grammarMode === 'quiz' ? (
+        <GrammarQuiz targetTopik={targetTopik} />
+      ) : (
+        <>
+          <div className="chip-strip" role="group" aria-label="Lọc ngữ pháp theo cấp TOPIK">
         <button
           type="button"
           className={`btn btn-pill ${levelFilter === 'roadmap' ? 'is-active' : ''}`}
@@ -152,6 +185,8 @@ export function GrammarView({ targetTopik }: GrammarViewProps) {
           </article>
         ))}
       </div>
+        </>
+      )}
     </div>
   );
 }
