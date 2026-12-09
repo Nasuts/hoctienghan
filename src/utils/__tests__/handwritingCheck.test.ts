@@ -1,0 +1,118 @@
+import { describe, it, expect } from 'vitest';
+import { evaluateMasks } from '../handwritingCheck';
+
+function createMask(width: number, height: number): Uint8Array {
+  return new Uint8Array(width * height);
+}
+
+function fillRect(
+  mask: Uint8Array,
+  width: number,
+  x0: number,
+  y0: number,
+  w: number,
+  h: number
+): void {
+  for (let y = y0; y < y0 + h; y++) {
+    for (let x = x0; x < x0 + w; x++) {
+      mask[y * width + x] = 1;
+    }
+  }
+}
+
+function drawPlus(
+  mask: Uint8Array,
+  width: number,
+  cx: number,
+  cy: number,
+  arm: number,
+  thickness: number
+): void {
+  const half = Math.floor(thickness / 2);
+  fillRect(mask, width, cx - arm, cy - half, arm * 2 + 1, thickness);
+  fillRect(mask, width, cx - half, cy - arm, thickness, arm * 2 + 1);
+}
+
+describe('evaluateMasks', () => {
+  const W = 64;
+  const H = 64;
+
+  it('returns score 0 and passed false when userMask is empty', () => {
+    const userMask = createMask(W, H);
+    const refMask = createMask(W, H);
+    drawPlus(refMask, W, 32, 32, 12, 3);
+
+    const result = evaluateMasks(userMask, refMask, W, H);
+    expect(result.passed).toBe(false);
+    expect(result.score).toBe(0);
+    expect(result.coverage).toBe(0);
+    expect(result.precision).toBe(0);
+    expect(Number.isNaN(result.score)).toBe(false);
+    expect(result.feedback.length).toBeGreaterThan(0);
+  });
+
+  it('returns passed true and score >= 90 for identical masks', () => {
+    const userMask = createMask(W, H);
+    const refMask = createMask(W, H);
+    drawPlus(userMask, W, 32, 32, 14, 3);
+    drawPlus(refMask, W, 32, 32, 14, 3);
+
+    const result = evaluateMasks(userMask, refMask, W, H);
+    expect(result.passed).toBe(true);
+    expect(result.score).toBeGreaterThanOrEqual(90);
+    expect(result.coverage).toBeGreaterThanOrEqual(0.95);
+    expect(result.precision).toBeGreaterThanOrEqual(0.95);
+  });
+
+  it('rejects full-canvas scribble cheat due to low precision', () => {
+    const userMask = new Uint8Array(W * H).fill(1);
+    const refMask = createMask(W, H);
+    drawPlus(refMask, W, 32, 32, 12, 2);
+
+    const result = evaluateMasks(userMask, refMask, W, H);
+    expect(result.passed).toBe(false);
+    expect(result.precision).toBeLessThan(0.5);
+  });
+
+  it('passes shifted and smaller drawing when normalizeBounds is true', () => {
+    const refMask = createMask(W, H);
+    drawPlus(refMask, W, 32, 32, 16, 4);
+
+    const userMask = createMask(W, H);
+    drawPlus(userMask, W, 14, 14, 8, 2);
+
+    const result = evaluateMasks(userMask, refMask, W, H, { normalizeBounds: true });
+    expect(result.passed).toBe(true);
+    expect(result.score).toBeGreaterThanOrEqual(60);
+  });
+
+  it('preserves aspect ratio for thin strokes when normalizeBounds is true', () => {
+    // Vertical line ㅣ
+    const refMask = createMask(W, H);
+    fillRect(refMask, W, 31, 10, 3, 44);
+
+    // Smaller shifted vertical line ㅣ -> should pass
+    const goodUser = createMask(W, H);
+    fillRect(goodUser, W, 10, 10, 2, 24);
+    const goodResult = evaluateMasks(goodUser, refMask, W, H, { normalizeBounds: true });
+    expect(goodResult.passed).toBe(true);
+
+    // Horizontal line ㅡ -> should fail against vertical line ㅣ
+    const wrongUser = createMask(W, H);
+    fillRect(wrongUser, W, 10, 30, 30, 3);
+    const wrongResult = evaluateMasks(wrongUser, refMask, W, H, { normalizeBounds: true });
+    expect(wrongResult.passed).toBe(false);
+  });
+
+  it('fails completely off-position stroke when normalizeBounds is false', () => {
+    const refMask = createMask(W, H);
+    fillRect(refMask, W, 45, 45, 10, 10);
+
+    const userMask = createMask(W, H);
+    fillRect(userMask, W, 4, 4, 10, 10);
+
+    const result = evaluateMasks(userMask, refMask, W, H, { normalizeBounds: false });
+    expect(result.passed).toBe(false);
+    expect(result.score).toBeLessThan(30);
+  });
+});
