@@ -150,15 +150,6 @@ export function AlphabetView({
                   <span className="kr-text" style={{ fontSize: '1.5rem', lineHeight: 1.15 }}>
                     {item.char}
                   </span>
-                  <span
-                    style={{
-                      fontSize: '0.75rem',
-                      fontWeight: 500,
-                      opacity: selected ? 0.92 : 0.78,
-                    }}
-                  >
-                    {item.romanization}
-                  </span>
                 </button>
               );
             })}
@@ -189,16 +180,10 @@ export function AlphabetView({
                 </div>
                 <div>
                   {activeChar.name && (
-                    <div className="kr-text" style={{ fontSize: '0.95rem', color: 'var(--color-text-muted)' }}>
+                    <div className="kr-text" style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
                       {activeChar.name}
                     </div>
                   )}
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800 }}>
-                    {activeChar.romanization}
-                  </div>
-                  <div style={{ fontSize: '0.95rem', color: 'var(--color-text-muted)' }}>
-                    Đọc gần giống: <strong style={{ color: 'var(--color-text)' }}>{activeChar.viReading}</strong>
-                  </div>
                 </div>
               </div>
 
@@ -269,9 +254,6 @@ export function AlphabetView({
                         </span>
                         <span className="kr-text" style={{ fontSize: '1.2rem', fontWeight: 800 }}>
                           {c.syllable}
-                        </span>
-                        <span style={{ fontSize: '0.68rem', opacity: 0.85, textAlign: 'center' }}>
-                          {c.reading.split(' ')[0]}
                         </span>
                       </button>
                     );

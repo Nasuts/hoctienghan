@@ -6,7 +6,7 @@ import {
   MEDIAL_VOWELS,
   type JamoOption,
 } from '../data/hangul';
-import { composeHangul, getSyllableReading } from '../utils/hangulComposer';
+import { composeHangul } from '../utils/hangulComposer';
 import { speakKorean } from '../utils/speech';
 
 export interface BuilderViewProps {
@@ -44,14 +44,9 @@ function JamoPicker({ title, options, selectedIndex, onSelect }: JamoPickerProps
               }}
             >
               {option.jamo ? (
-                <>
-                  <span className="kr-text" style={{ fontSize: '1.25rem', lineHeight: 1.1 }}>
-                    {option.jamo}
-                  </span>
-                  <span style={{ fontSize: '0.72rem', opacity: active ? 0.9 : 0.75 }}>
-                    {option.romanization || 'câm'}
-                  </span>
-                </>
+                <span className="kr-text" style={{ fontSize: '1.25rem', lineHeight: 1.1 }}>
+                  {option.jamo}
+                </span>
               ) : (
                 <span style={{ fontSize: '0.85rem' }}>{option.label}</span>
               )}
@@ -73,16 +68,6 @@ export function BuilderView({ onGoToWrite }: BuilderViewProps) {
   const final = FINAL_CONSONANTS[finalIdx] ?? FINAL_CONSONANTS[0];
 
   const syllable = composeHangul(initial.index, medial.index, final.index);
-  const romanReading = getSyllableReading(
-    initial.romanization,
-    medial.romanization,
-    final.romanization
-  );
-  const viReading = getSyllableReading(
-    initial.viReading,
-    medial.viReading,
-    final.viReading
-  );
 
   const handleReset = () => {
     setInitialIdx(0);
@@ -148,15 +133,6 @@ export function BuilderView({ onGoToWrite }: BuilderViewProps) {
           )}
           <span>=</span>
           <span className="kr-text">{syllable}</span>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div style={{ fontSize: '1.3rem', fontWeight: 800 }}>
-            Phiên âm: {romanReading}
-          </div>
-          <div style={{ fontSize: '0.95rem', color: 'var(--color-text-muted)' }}>
-            Đọc gần giống: <strong style={{ color: 'var(--color-text)' }}>{viReading}</strong>
-          </div>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', width: '100%' }}>

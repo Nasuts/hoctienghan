@@ -73,7 +73,7 @@ describe('learningStore pure helpers', () => {
       kind: 'vocab',
       promptVi: 'Xin chào',
       targetKorean: '안녕하세요',
-      reading: 'an-nhơng-ha-sê-yô (annyeonghaseyo)',
+      reading: 'annyeonghaseyo',
       hint: 'Chào hỏi',
       level: 1,
     });

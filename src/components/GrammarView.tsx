@@ -163,9 +163,6 @@ export function GrammarView({ targetTopik }: GrammarViewProps) {
                     <div className="kr-text" style={{ fontWeight: 700, fontSize: '0.98rem' }}>
                       {ex.korean}
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--color-primary-dark)' }}>
-                      {ex.romanization}
-                    </div>
                     <div style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)' }}>
                       {ex.meaning}
                     </div>

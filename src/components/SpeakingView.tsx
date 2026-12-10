@@ -207,11 +207,6 @@ export function SpeakingView({ targetTopik }: SpeakingViewProps) {
             <div className="kr-text" style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--color-text)' }}>
               {current.korean}
             </div>
-            {current.romanization && (
-              <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--color-primary-dark)' }}>
-                {current.romanization}
-              </div>
-            )}
             <div style={{ fontSize: '1rem', color: 'var(--color-text-muted)' }}>
               {current.meaning}
             </div>

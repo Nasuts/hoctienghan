@@ -455,7 +455,6 @@ export function ReviewDeckView({
                           <span className="kr-text" style={{ fontWeight: 700, color: 'var(--color-primary-dark)' }}>
                             {card.targetKorean}
                           </span>
-                          {card.reading && <span> · {card.reading}</span>}
                         </div>
                       </div>
 
@@ -721,11 +720,6 @@ export function ReviewDeckView({
                       <span className="kr-text" style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-text)' }}>
                         {currentCard.targetKorean}
                       </span>
-                      {currentCard.reading && (
-                        <span style={{ fontSize: '0.92rem', color: 'var(--color-success-dark)', fontWeight: 600 }}>
-                          {currentCard.reading}
-                        </span>
-                      )}
                     </div>
                   </div>
                 </div>

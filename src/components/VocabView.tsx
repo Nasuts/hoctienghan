@@ -274,19 +274,9 @@ export function VocabView({
             }}
           >
             {!isFlipped ? (
-              <>
-                <span className="kr-text" style={{ fontSize: '2.6rem', fontWeight: 700, lineHeight: 1.2 }}>
-                  {current.korean}
-                </span>
-                <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-primary-dark)' }}>
-                  {current.romanization}
-                </span>
-                {current.viReading && (
-                  <span style={{ fontSize: '0.95rem', color: 'var(--color-text-muted)' }}>
-                    Đọc: {current.viReading}
-                  </span>
-                )}
-              </>
+              <span className="kr-text" style={{ fontSize: '2.6rem', fontWeight: 700, lineHeight: 1.2 }}>
+                {current.korean}
+              </span>
             ) : (
               <>
                 <span style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--color-text)' }}>

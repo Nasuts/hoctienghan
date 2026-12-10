@@ -205,9 +205,6 @@ export function ListeningQuiz() {
               <span className="kr-text" style={{ fontSize: '2rem', fontWeight: 800 }}>
                 {opt.syllable}
               </span>
-              {picked !== null && (
-                <span style={{ fontSize: '0.75rem', opacity: 0.9 }}>{opt.reading}</span>
-              )}
             </button>
           );
         })}
@@ -236,8 +233,8 @@ export function ListeningQuiz() {
             )}
             <span>
               {isCorrect
-                ? `Chuẩn rồi! "${question.target.syllable}" (${question.target.reading})`
-                : `Chưa đúng — Đáp án là "${question.target.syllable}" (${question.target.reading})`}
+                ? `Chuẩn rồi! "${question.target.syllable}"`
+                : `Chưa đúng — Đáp án là "${question.target.syllable}"`}
             </span>
           </span>
 

@@ -29,11 +29,11 @@ export function WriteView({ initialTarget, onGoToAlphabet }: WriteViewProps) {
   const targetMeta = useMemo(() => {
     const hangul = HANGUL_CHARS.find((c) => c.char === selectedText);
     if (hangul) {
-      return `${hangul.romanization} (${hangul.viReading})`;
+      return hangul.name || 'Chữ cái Hangul';
     }
     const vocab = VOCAB_ITEMS.find((v) => v.korean === selectedText);
     if (vocab) {
-      return `${vocab.romanization} — ${vocab.meaning}`;
+      return vocab.meaning;
     }
     return 'Chữ ghép Hangul';
   }, [selectedText]);
@@ -137,9 +137,6 @@ export function WriteView({ initialTarget, onGoToAlphabet }: WriteViewProps) {
                 >
                   <span className="kr-text" style={{ fontSize: '1.35rem', lineHeight: 1.1 }}>
                     {item.char}
-                  </span>
-                  <span style={{ fontSize: '0.72rem', opacity: active ? 0.9 : 0.75 }}>
-                    {item.romanization}
                   </span>
                 </button>
               );

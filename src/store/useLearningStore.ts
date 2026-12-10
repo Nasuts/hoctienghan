@@ -195,9 +195,9 @@ export function buildReviewDeck(
       cards.push({
         id: hangul.id,
         kind: 'hangul',
-        promptVi: patch?.promptVi ?? `Chữ cái âm "${hangul.viReading}" (${hangul.romanization})`,
+        promptVi: patch?.promptVi ?? `Chữ cái "${hangul.romanization}"`,
         targetKorean: patch?.targetKorean ?? hangul.char,
-        reading: patch ? patch.reading : `${hangul.viReading} (${hangul.romanization})`,
+        reading: patch ? patch.reading : hangul.romanization,
         hint: patch?.hint ?? hangul.mnemonic,
         level: 1,
       });
@@ -211,11 +211,7 @@ export function buildReviewDeck(
         kind: 'vocab',
         promptVi: patch?.promptVi ?? vocab.meaning,
         targetKorean: patch?.targetKorean ?? vocab.korean,
-        reading: patch
-          ? patch.reading
-          : vocab.viReading
-            ? `${vocab.viReading} (${vocab.romanization})`
-            : vocab.romanization,
+        reading: patch ? patch.reading : vocab.romanization,
         hint: patch?.hint ?? vocab.topic,
         level: vocab.level,
       });
