@@ -39,6 +39,10 @@ export interface ReviewCard {
   promptVi: string;
   targetKorean: string;
   reading: string;
+  viReading?: string;
+  topic?: string;
+  example?: string;
+  exampleMeaning?: string;
   hint?: string;
   level?: TopikLevel;
   isCustom?: boolean;
@@ -62,6 +66,15 @@ export interface ReviewItemPatch {
 export interface SrsEntry {
   stage: number;
   nextReviewAt: number;
+  lapses?: number;
+}
+
+export type ReviewOutcome = 'clean' | 'assisted' | 'wrong';
+
+export interface WordPart {
+  text: string;
+  hanja?: string;
+  gloss: string;
 }
 
 export interface HandwritingResult {

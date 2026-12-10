@@ -6,6 +6,7 @@ import type {
   HangulChar,
   ReviewCard,
   ReviewItemPatch,
+  ReviewOutcome,
   SrsEntry,
   TopikLevel,
   VocabItem,
@@ -21,6 +22,7 @@ export interface LearningProgress {
   overrides: Record<string, ReviewItemPatch>;
   targetTopik?: TopikLevel;
   srsSchedule?: Record<string, SrsEntry>;
+  notes?: Record<string, string>;
 }
 
 const DEFAULT_PROGRESS: LearningProgress = {
@@ -30,6 +32,7 @@ const DEFAULT_PROGRESS: LearningProgress = {
   overrides: {},
   targetTopik: 3,
   srsSchedule: {},
+  notes: {},
 };
 
 function sanitizeTopikLevel(val: unknown): TopikLevel {
@@ -133,7 +136,22 @@ function sanitizeSrsSchedule(values: unknown): Record<string, SrsEntry> {
       Number.isFinite(r.nextReviewAt) &&
       r.nextReviewAt > 0
     ) {
-      result[id] = { stage: r.stage, nextReviewAt: r.nextReviewAt };
+      const entry: SrsEntry = { stage: r.stage, nextReviewAt: r.nextReviewAt };
+      if (typeof r.lapses === 'number' && Number.isInteger(r.lapses) && r.lapses >= 0) {
+        entry.lapses = r.lapses;
+      }
+      result[id] = entry;
+    }
+  }
+  return result;
+}
+
+function sanitizeNotes(values: unknown): Record<string, string> {
+  if (!values || typeof values !== 'object' || Array.isArray(values)) return {};
+  const result: Record<string, string> = {};
+  for (const [id, val] of Object.entries(values as Record<string, unknown>)) {
+    if (typeof val === 'string' && val.trim().length > 0) {
+      result[id] = val.trim();
     }
   }
   return result;
@@ -153,6 +171,7 @@ export function parseProgressJson(raw: string): LearningProgress | null {
       overrides: sanitizeOverrides(record.overrides),
       targetTopik: sanitizeTopikLevel(record.targetTopik),
       srsSchedule: sanitizeSrsSchedule(record.srsSchedule),
+      notes: sanitizeNotes(record.notes),
     };
   } catch {
     return null;
@@ -180,6 +199,7 @@ export function saveProgress(progress: LearningProgress): void {
       overrides: sanitizeOverrides(progress.overrides),
       targetTopik: sanitizeTopikLevel(progress.targetTopik),
       srsSchedule: sanitizeSrsSchedule(progress.srsSchedule),
+      notes: sanitizeNotes(progress.notes),
     };
     window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(sanitized));
   } catch {
@@ -209,6 +229,7 @@ export function buildReviewDeck(
         promptVi: custom.promptVi,
         targetKorean: custom.targetKorean,
         reading: custom.reading,
+        topic: 'Tự thêm',
         hint: custom.hint ?? 'Tự thêm',
         isCustom: true,
       });
@@ -224,6 +245,10 @@ export function buildReviewDeck(
         promptVi: patch?.promptVi ?? `Chữ cái "${hangul.romanization}"`,
         targetKorean: patch?.targetKorean ?? hangul.char,
         reading: patch ? patch.reading : hangul.romanization,
+        viReading: hangul.viReading,
+        topic: 'Chữ cái',
+        example: hangul.exampleWord,
+        exampleMeaning: hangul.exampleMeaning,
         hint: patch?.hint ?? hangul.mnemonic,
         level: 1,
       });
@@ -238,6 +263,10 @@ export function buildReviewDeck(
         promptVi: patch?.promptVi ?? vocab.meaning,
         targetKorean: patch?.targetKorean ?? vocab.korean,
         reading: patch ? patch.reading : vocab.romanization,
+        viReading: vocab.viReading,
+        topic: vocab.topic,
+        example: vocab.example,
+        exampleMeaning: vocab.exampleMeaning,
         hint: patch?.hint ?? vocab.topic,
         level: vocab.level,
       });
@@ -378,6 +407,44 @@ export function useLearningStore() {
     });
   }, []);
 
+  const recordReviewOutcome = useCallback(
+    (id: string, outcome: ReviewOutcome, now = Date.now()) => {
+      setProgress((prev) => {
+        const prevSrs = prev.srsSchedule ?? {};
+        const current = prevSrs[id];
+        if (outcome === 'clean') {
+          const nextStage = Math.min(SRS_INTERVAL_DAYS.length - 1, (current?.stage ?? -1) + 1);
+          const nextReviewAt = now + SRS_INTERVAL_DAYS[nextStage] * 86_400_000;
+          return {
+            ...prev,
+            masteredReviewIds: uniqueStrings([...prev.masteredReviewIds, id]),
+            srsSchedule: { ...prevSrs, [id]: { stage: nextStage, lapses: 0, nextReviewAt } },
+          };
+        }
+
+        const nextLapses = (current?.lapses ?? 0) + 1;
+        return {
+          ...prev,
+          masteredReviewIds: prev.masteredReviewIds.filter((item) => item !== id),
+          srsSchedule: { ...prevSrs, [id]: { stage: 0, lapses: nextLapses, nextReviewAt: now } },
+        };
+      });
+    },
+    []
+  );
+
+  const setCardNote = useCallback((id: string, note: string) => {
+    const trimmed = note.trim();
+    setProgress((prev) => {
+      const prevNotes = prev.notes ?? {};
+      if (!trimmed) {
+        const { [id]: _removed, ...rest } = prevNotes;
+        return { ...prev, notes: rest };
+      }
+      return { ...prev, notes: { ...prevNotes, [id]: trimmed } };
+    });
+  }, []);
+
   const setTargetTopik = useCallback((level: TopikLevel) => {
     setProgress((prev) => ({ ...prev, targetTopik: level }));
   }, []);
@@ -411,6 +478,7 @@ export function useLearningStore() {
     learnedIds: progress.learnedIds,
     masteredReviewIds: progress.masteredReviewIds,
     srsSchedule: progress.srsSchedule ?? {},
+    notes: progress.notes ?? {},
     targetTopik: progress.targetTopik ?? 3,
     reviewDeck,
     toggleLearned,
@@ -420,6 +488,8 @@ export function useLearningStore() {
     addStarterPack,
     addBatchLearned,
     markReviewMastered,
+    recordReviewOutcome,
+    setCardNote,
     setTargetTopik,
     exportProgressJson,
     importProgressJson,

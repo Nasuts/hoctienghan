@@ -18,10 +18,10 @@ describe('learningStore pure helpers', () => {
   });
 
   it('returns empty default state when localStorage is empty or contains corrupted JSON', () => {
-    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {}, targetTopik: 3, srsSchedule: {} });
+    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {}, targetTopik: 3, srsSchedule: {}, notes: {} });
 
     window.localStorage.setItem(PROGRESS_STORAGE_KEY, '{not-valid-json');
-    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {}, targetTopik: 3, srsSchedule: {} });
+    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {}, targetTopik: 3, srsSchedule: {}, notes: {} });
 
     window.localStorage.setItem(
       PROGRESS_STORAGE_KEY,
@@ -34,6 +34,7 @@ describe('learningStore pure helpers', () => {
       overrides: {},
       targetTopik: 3,
       srsSchedule: {},
+      notes: {},
     });
   });
 
@@ -53,6 +54,7 @@ describe('learningStore pure helpers', () => {
       overrides: {},
       targetTopik: 4,
       srsSchedule: {},
+      notes: {},
     });
   });
 
@@ -76,6 +78,10 @@ describe('learningStore pure helpers', () => {
       promptVi: 'Xin chào',
       targetKorean: '안녕하세요',
       reading: 'annyeonghaseyo',
+      viReading: 'an-nhơng-ha-sê-yô',
+      topic: 'Chào hỏi',
+      example: '안녕하세요, 만나서 반갑습니다.',
+      exampleMeaning: 'Xin chào, rất vui được gặp bạn.',
       hint: 'Chào hỏi',
       level: 1,
     });
@@ -232,5 +238,70 @@ describe('useLearningStore hook', () => {
       result.current.markReviewMastered('vocab-ne', false);
     });
     expect(result.current.srsSchedule['vocab-ne']).toBeUndefined();
+  });
+
+  it('recordReviewOutcome advances stage on clean and resets stage/increments lapses on assisted or wrong', () => {
+    const { result } = renderHook(() => useLearningStore());
+    act(() => {
+      result.current.addStarterPack();
+      result.current.recordReviewOutcome('vocab-ne', 'clean', 1_000_000);
+    });
+
+    expect(result.current.srsSchedule['vocab-ne']).toEqual({
+      stage: 0,
+      lapses: 0,
+      nextReviewAt: 1_000_000 + 86_400_000,
+    });
+    expect(result.current.masteredReviewIds).toContain('vocab-ne');
+
+    act(() => {
+      result.current.recordReviewOutcome('vocab-ne', 'clean', 2_000_000);
+    });
+    expect(result.current.srsSchedule['vocab-ne']).toEqual({
+      stage: 1,
+      lapses: 0,
+      nextReviewAt: 2_000_000 + 3 * 86_400_000,
+    });
+
+    act(() => {
+      result.current.recordReviewOutcome('vocab-ne', 'assisted', 3_000_000);
+    });
+    expect(result.current.srsSchedule['vocab-ne']).toEqual({
+      stage: 0,
+      lapses: 1,
+      nextReviewAt: 3_000_000,
+    });
+    expect(result.current.masteredReviewIds).not.toContain('vocab-ne');
+
+    act(() => {
+      result.current.recordReviewOutcome('vocab-ne', 'wrong', 4_000_000);
+    });
+    expect(result.current.srsSchedule['vocab-ne']).toEqual({
+      stage: 0,
+      lapses: 2,
+      nextReviewAt: 4_000_000,
+    });
+  });
+
+  it('setCardNote saves, trims, deletes empty notes, and persists in export/import', () => {
+    const { result } = renderHook(() => useLearningStore());
+    act(() => {
+      result.current.setCardNote('vocab-mul', '  Mường tượng nước chảy  ');
+    });
+    expect(result.current.notes['vocab-mul']).toBe('Mường tượng nước chảy');
+
+    const exported = result.current.exportProgressJson();
+    window.localStorage.clear();
+
+    const { result: fresh } = renderHook(() => useLearningStore());
+    act(() => {
+      fresh.current.importProgressJson(exported);
+    });
+    expect(fresh.current.notes['vocab-mul']).toBe('Mường tượng nước chảy');
+
+    act(() => {
+      fresh.current.setCardNote('vocab-mul', '   ');
+    });
+    expect(fresh.current.notes['vocab-mul']).toBeUndefined();
   });
 });
