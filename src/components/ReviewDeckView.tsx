@@ -1,36 +1,41 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
   CheckCircle2,
+  Clock,
   Download,
-  Eye,
-  EyeOff,
   FolderCog,
-  Lock,
-  Mic,
-  MicOff,
   Pencil,
   Plus,
-  Shuffle,
   Sparkles,
   Trash2,
   Upload,
-  Volume2,
   Zap,
 } from 'lucide-react';
-import type { ReviewCard, ReviewItemPatch, SrsEntry } from '../types/learning';
-import { listenKorean, matchesKoreanSpeech, speakKorean } from '../utils/speech';
-import { WritingCanvas } from './WritingCanvas';
+import type { ReviewCard, ReviewItemPatch, ReviewOutcome, SrsEntry } from '../types/learning';
+import {
+  assignSessionQuestions,
+  buildReviewQuestion,
+  selectSessionCards,
+  type ReviewQuestion,
+} from '../utils/reviewSession';
+import { CardAnchors } from './review/CardAnchors';
+import { ChoiceQuestion } from './review/ChoiceQuestion';
+import { HintLadder } from './review/HintLadder';
+import { JamoBuildQuestion } from './review/JamoBuildQuestion';
+import { PaperPracticeStep } from './review/PaperPracticeStep';
 
 export interface ReviewDeckViewProps {
   reviewDeck: ReviewCard[];
   masteredReviewIds: string[];
   srsSchedule?: Record<string, SrsEntry>;
-  onMarkMastered: (id: string, mastered: boolean) => void;
+  notes?: Record<string, string>;
+  onMarkMastered?: (id: string, mastered: boolean) => void;
+  onRecordOutcome?: (id: string, outcome: ReviewOutcome) => void;
+  onSetCardNote?: (id: string, note: string) => void;
   onAddStarterPack: () => void;
   onAddCustomWord: (input: ReviewItemPatch) => void;
   onUpdateDeckItem: (id: string, patch: ReviewItemPatch) => void;
@@ -40,22 +45,25 @@ export interface ReviewDeckViewProps {
   onGoToLearn: () => void;
 }
 
-type ReviewMode = 'overview' | 'manage' | 'session';
+type ReviewMode = 'overview' | 'manage' | 'session' | 'paper' | 'summary';
+type SessionType = 'standard' | 'quick';
 
-function shuffleCards(cards: ReviewCard[]): ReviewCard[] {
-  const copy = [...cards];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
+const QUICK_MODE_SECONDS = 180;
+
+function formatTimer(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export function ReviewDeckView({
   reviewDeck,
   masteredReviewIds,
   srsSchedule = {},
+  notes = {},
   onMarkMastered,
+  onRecordOutcome,
+  onSetCardNote,
   onAddStarterPack,
   onAddCustomWord,
   onUpdateDeckItem,
@@ -65,21 +73,21 @@ export function ReviewDeckView({
   onGoToLearn,
 }: ReviewDeckViewProps) {
   const [mode, setMode] = useState<ReviewMode>('overview');
+  const [selectedTopic, setSelectedTopic] = useState<string>('all');
+  const [sessionType, setSessionType] = useState<SessionType>('standard');
 
-  // Random review session state
+  // Active session state
+  const [questions, setQuestions] = useState<ReviewQuestion[]>([]);
   const [sessionCards, setSessionCards] = useState<ReviewCard[]>([]);
   const [sessionIndex, setSessionIndex] = useState(0);
-  const [sessionDone, setSessionDone] = useState(false);
+  const [hintLevel, setHintLevel] = useState(0);
+  const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
+  const [answeredCorrect, setAnsweredCorrect] = useState<boolean | null>(null);
+  const [requeuedIds, setRequeuedIds] = useState<Set<string>>(() => new Set());
+  const [outcomesById, setOutcomesById] = useState<Record<string, ReviewOutcome>>({});
+  const [secondsLeft, setSecondsLeft] = useState(QUICK_MODE_SECONDS);
 
-  const [showHint, setShowHint] = useState(false);
-  const [showAnswer, setShowAnswer] = useState(false);
-  const [writePassed, setWritePassed] = useState(false);
-  const [speakPassed, setSpeakPassed] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [spokenTranscript, setSpokenTranscript] = useState<string | null>(null);
-  const [speechError, setSpeechError] = useState<string | null>(null);
-
-  // Add / Edit form state in Manage mode
+  // Manage mode state
   const [newKorean, setNewKorean] = useState('');
   const [newMeaning, setNewMeaning] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -87,85 +95,154 @@ export function ReviewDeckView({
   const [editMeaning, setEditMeaning] = useState('');
   const [backupNotice, setBackupNotice] = useState<{ ok: boolean; message: string } | null>(null);
 
-  const stopListeningRef = useRef<(() => void) | null>(null);
   const backupInputRef = useRef<HTMLInputElement | null>(null);
 
-  const stopListening = useCallback(() => {
-    if (stopListeningRef.current) {
-      stopListeningRef.current();
-      stopListeningRef.current = null;
+  const topics = useMemo(() => {
+    const set = new Set<string>();
+    for (const card of reviewDeck) {
+      set.add(card.topic || card.hint || 'Khác');
     }
-    setIsListening(false);
-  }, []);
+    return Array.from(set);
+  }, [reviewDeck]);
 
-  const resetChallengeState = useCallback(() => {
-    stopListening();
-    setShowHint(false);
-    setShowAnswer(false);
-    setWritePassed(false);
-    setSpeakPassed(false);
-    setSpokenTranscript(null);
-    setSpeechError(null);
-  }, [stopListening]);
+  const activeTopic = selectedTopic === 'all' || topics.includes(selectedTopic) ? selectedTopic : 'all';
 
-  useEffect(() => {
-    return () => {
-      stopListening();
-    };
-  }, [stopListening]);
+  const filteredDeckCount = useMemo(() => {
+    if (activeTopic === 'all') return reviewDeck.length;
+    return reviewDeck.filter((c) => (c.topic || c.hint || 'Khác') === activeTopic).length;
+  }, [reviewDeck, activeTopic]);
 
-  const currentCard = sessionCards[sessionIndex] ?? null;
-  const masteredCount = useMemo(
-    () => reviewDeck.filter((c) => masteredReviewIds.includes(c.id)).length,
-    [reviewDeck, masteredReviewIds]
-  );
-  const dueCount = useMemo(() => {
+  const { dueCount, newCount, masteredCount } = useMemo(() => {
     const now = Date.now();
-    return reviewDeck.filter((c) => {
+    let due = 0;
+    let fresh = 0;
+    for (const c of reviewDeck) {
       const entry = srsSchedule[c.id];
-      return !entry || entry.nextReviewAt <= now;
-    }).length;
-  }, [reviewDeck, srsSchedule]);
-
-  // Auto-mark mastered once both write and speak pass for the current session card
-  useEffect(() => {
-    if (
-      mode === 'session' &&
-      currentCard &&
-      writePassed &&
-      speakPassed &&
-      !masteredReviewIds.includes(currentCard.id)
-    ) {
-      onMarkMastered(currentCard.id, true);
+      if (!entry) fresh++;
+      else if (entry.nextReviewAt <= now) due++;
     }
-  }, [mode, currentCard, writePassed, speakPassed, masteredReviewIds, onMarkMastered]);
+    return {
+      dueCount: due,
+      newCount: fresh,
+      masteredCount: reviewDeck.filter((c) => masteredReviewIds.includes(c.id)).length,
+    };
+  }, [reviewDeck, srsSchedule, masteredReviewIds]);
 
-  const startRandomSession = () => {
+  const commitOutcome = useCallback(
+    (id: string, outcome: ReviewOutcome) => {
+      if (onRecordOutcome) {
+        onRecordOutcome(id, outcome);
+      } else if (onMarkMastered) {
+        onMarkMastered(id, outcome === 'clean');
+      }
+    },
+    [onRecordOutcome, onMarkMastered]
+  );
+
+  // Quick mode 3-minute countdown
+  useEffect(() => {
+    if (mode !== 'session' || sessionType !== 'quick') return;
+    if (secondsLeft <= 0) {
+      setMode('summary');
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setSecondsLeft((prev) => prev - 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [mode, sessionType, secondsLeft]);
+
+  const startSession = (type: SessionType) => {
     if (reviewDeck.length === 0) return;
-    setSessionCards(shuffleCards(reviewDeck));
+    const chosenCards = selectSessionCards(reviewDeck, srsSchedule, {
+      mode: type,
+      topic: activeTopic,
+      limit: 12,
+    });
+    if (chosenCards.length === 0) return;
+
+    const builtQuestions = assignSessionQuestions(chosenCards, reviewDeck, type);
+    setSessionType(type);
+    setSessionCards(chosenCards);
+    setQuestions(builtQuestions);
     setSessionIndex(0);
-    setSessionDone(false);
-    resetChallengeState();
+    setHintLevel(0);
+    setSelectedChoice(null);
+    setAnsweredCorrect(null);
+    setRequeuedIds(new Set());
+    setOutcomesById({});
+    setSecondsLeft(QUICK_MODE_SECONDS);
     setMode('session');
   };
 
-  const startQuick10Session = () => {
-    if (reviewDeck.length === 0) return;
-    const now = Date.now();
-    const dueCards = reviewDeck.filter((c) => {
-      const entry = srsSchedule[c.id];
-      return !entry || entry.nextReviewAt <= now;
-    });
-    const scheduledLater = reviewDeck.filter((c) => {
-      const entry = srsSchedule[c.id];
-      return Boolean(entry && entry.nextReviewAt > now);
-    });
-    const prioritized = [...shuffleCards(dueCards), ...shuffleCards(scheduledLater)].slice(0, 10);
-    setSessionCards(prioritized);
-    setSessionIndex(0);
-    setSessionDone(false);
-    resetChallengeState();
-    setMode('session');
+  const currentQuestion = questions[sessionIndex] ?? null;
+
+  const finalizeCardAttempt = (card: ReviewCard, isCorrect: boolean, usedHint: boolean) => {
+    setAnsweredCorrect(isCorrect);
+
+    const prevOutcome = outcomesById[card.id];
+    const nextOutcome: ReviewOutcome = !isCorrect
+      ? 'wrong'
+      : prevOutcome === 'wrong'
+        ? 'wrong'
+        : usedHint
+          ? 'assisted'
+          : 'clean';
+
+    setOutcomesById((prev) => ({ ...prev, [card.id]: nextOutcome }));
+    commitOutcome(card.id, nextOutcome);
+
+    // Re-queue once at the end of the session if answered wrong on first try
+    if (!isCorrect && !requeuedIds.has(card.id)) {
+      setRequeuedIds((prev) => new Set(prev).add(card.id));
+      const retryKind = card.kind === 'hangul' ? 'listen-choice' : 'meaning-choice';
+      setQuestions((prev) => [...prev, buildReviewQuestion(card, reviewDeck, retryKind)]);
+    }
+  };
+
+  const handleSelectChoice = (value: string) => {
+    if (!currentQuestion || answeredCorrect !== null) return;
+    setSelectedChoice(value);
+    const isCorrect = value === currentQuestion.card.targetKorean;
+    finalizeCardAttempt(currentQuestion.card, isCorrect, hintLevel > 0);
+  };
+
+  const handleSubmitJamo = (builtWord: string) => {
+    if (!currentQuestion || answeredCorrect !== null) return;
+    const isCorrect = builtWord.trim() === currentQuestion.card.targetKorean.trim();
+    finalizeCardAttempt(currentQuestion.card, isCorrect, hintLevel > 0);
+  };
+
+  const handleRevealNextHint = () => {
+    if (!currentQuestion || answeredCorrect !== null) return;
+    const nextLevel = Math.min(3, hintLevel + 1);
+    setHintLevel(nextLevel);
+    if (nextLevel >= 3) {
+      finalizeCardAttempt(currentQuestion.card, false, true);
+    }
+  };
+
+  const handleNextQuestion = () => {
+    if (sessionIndex + 1 >= questions.length) {
+      if (sessionType === 'standard' && sessionCards.length > 0) {
+        setMode('paper');
+      } else {
+        setMode('summary');
+      }
+      return;
+    }
+    setSessionIndex((prev) => prev + 1);
+    setHintLevel(0);
+    setSelectedChoice(null);
+    setAnsweredCorrect(null);
+  };
+
+  const handleFinishPaper = (wrongIds: string[]) => {
+    for (const id of wrongIds) {
+      commitOutcome(id, 'wrong');
+      setOutcomesById((prev) => ({ ...prev, [id]: 'wrong' }));
+    }
+    setMode('summary');
   };
 
   const handleExportBackup = () => {
@@ -193,55 +270,6 @@ export function ReviewDeckView({
       setBackupNotice({ ok: false, message: 'Không đọc được file sao lưu này.' });
     };
     reader.readAsText(file);
-  };
-
-  const handleNextCard = () => {
-    if (!writePassed || !speakPassed) return;
-    resetChallengeState();
-    if (sessionIndex + 1 >= sessionCards.length) {
-      setSessionDone(true);
-    } else {
-      setSessionIndex((prev) => prev + 1);
-    }
-  };
-
-  const handleExitSession = () => {
-    resetChallengeState();
-    setMode('overview');
-  };
-
-  const handleToggleMic = () => {
-    if (!currentCard) return;
-    if (isListening) {
-      stopListening();
-      return;
-    }
-
-    setSpeechError(null);
-    setSpokenTranscript(null);
-    setIsListening(true);
-
-    const target = currentCard.targetKorean;
-    const stop = listenKorean(
-      (transcript) => {
-        stopListeningRef.current = null;
-        setIsListening(false);
-        setSpokenTranscript(transcript);
-        if (matchesKoreanSpeech(transcript, target)) {
-          setSpeakPassed(true);
-          setSpeechError(null);
-        } else {
-          setSpeechError(`Nghe được "${transcript}" — chưa khớp đáp án, hãy đọc lại nhé.`);
-        }
-      },
-      (msg) => {
-        stopListeningRef.current = null;
-        setIsListening(false);
-        setSpeechError(msg);
-      }
-    );
-
-    stopListeningRef.current = stop;
   };
 
   const handleAddWordSubmit = (e: React.FormEvent) => {
@@ -272,7 +300,7 @@ export function ReviewDeckView({
     setEditingId(null);
   };
 
-  // MODE 2: MANAGE REVIEW BANK (VIEW / ADD / EDIT / DELETE)
+  // MODE: MANAGE DECK
   if (mode === 'manage') {
     return (
       <section aria-label="Quản lý kho từ ôn tập" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -289,27 +317,17 @@ export function ReviewDeckView({
               <span>Quay lại</span>
             </button>
             {reviewDeck.length > 0 && (
-              <button type="button" className="btn btn-primary" onClick={startRandomSession}>
-                <Shuffle size={17} aria-hidden="true" />
-                <span>Bắt đầu ôn</span>
+              <button type="button" className="btn btn-primary" onClick={() => startSession('standard')}>
+                <Zap size={17} aria-hidden="true" />
+                <span>Ôn ngay</span>
               </button>
             )}
           </div>
         </div>
 
-        <form
-          onSubmit={handleAddWordSubmit}
-          className="card"
-          style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
-        >
+        <form onSubmit={handleAddWordSubmit} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <h3 style={{ margin: 0, fontSize: '1rem' }}>Thêm từ mới vào kho</h3>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-              gap: 10,
-            }}
-          >
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
             <input
               type="text"
               value={newKorean}
@@ -365,18 +383,12 @@ export function ReviewDeckView({
                     background: 'var(--color-surface-subtle)',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 10,
+                    gap: 8,
                   }}
                 >
                   {isEditing ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      <div
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                          gap: 8,
-                        }}
-                      >
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
                         <input
                           type="text"
                           value={editKorean}
@@ -403,44 +415,31 @@ export function ReviewDeckView({
                         />
                       </div>
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <button
-                          type="button"
-                          className="btn btn-success"
-                          onClick={() => handleSaveEdit(card.id)}
-                        >
+                        <button type="button" className="btn btn-success" onClick={() => handleSaveEdit(card.id)}>
                           <Check size={16} aria-hidden="true" />
                           <span>Lưu</span>
                         </button>
-                        <button
-                          type="button"
-                          className="btn"
-                          onClick={() => setEditingId(null)}
-                        >
+                        <button type="button" className="btn" onClick={() => setEditingId(null)}>
                           Hủy
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: 10,
-                      }}
-                    >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                           <strong style={{ fontSize: '1rem' }}>{card.promptVi}</strong>
                           <span className="badge badge-primary" style={{ fontSize: '0.72rem' }}>
-                            {card.isCustom ? 'Tự thêm' : card.kind === 'hangul' ? 'Chữ cái' : card.hint || 'Từ vựng'}
+                            {card.isCustom ? 'Tự thêm' : card.topic || card.hint || 'Từ vựng'}
                           </span>
                         </div>
                         <div style={{ fontSize: '0.92rem', color: 'var(--color-text-muted)' }}>
                           <span className="kr-text" style={{ fontWeight: 700, color: 'var(--color-primary-dark)' }}>
                             {card.targetKorean}
                           </span>
+                          {notes[card.id] && (
+                            <span style={{ marginLeft: 8, fontSize: '0.82rem' }}>· {notes[card.id]}</span>
+                          )}
                         </div>
                       </div>
 
@@ -476,280 +475,50 @@ export function ReviewDeckView({
     );
   }
 
-  // MODE 3: RANDOM ACTIVE RECALL SESSION
-  if (mode === 'session') {
-    if (sessionDone || !currentCard) {
-      return (
-        <section aria-label="Hoàn thành phiên ôn tập">
-          <div className="card" style={{ textAlign: 'center', padding: '32px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-            <div
-              style={{
-                width: 60,
-                height: 60,
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--color-success-soft)',
-                color: 'var(--color-success-dark)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <CheckCircle2 size={32} aria-hidden="true" />
-            </div>
-            <h2 style={{ margin: 0, fontSize: '1.3rem' }}>
-              Hoàn thành vòng ôn tập ({sessionCards.length}/{sessionCards.length} từ)!
-            </h2>
-            <p style={{ margin: 0, color: 'var(--color-text-muted)', maxWidth: 420 }}>
-              Bạn đã viết đúng và đọc đúng toàn bộ các từ trong lượt này. Hãy trộn ngẫu nhiên vòng mới để nhớ sâu hơn!
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
-              <button type="button" className="btn btn-primary" onClick={startRandomSession}>
-                <Shuffle size={18} aria-hidden="true" />
-                <span>Ôn lại vòng mới (trộn ngẫu nhiên)</span>
-              </button>
-              <button type="button" className="btn" onClick={handleExitSession}>
-                <span>Về kho ôn tập</span>
-              </button>
-            </div>
-          </div>
-        </section>
-      );
-    }
+  // MODE: END-OF-SESSION PAPER PRACTICE
+  if (mode === 'paper') {
+    return <PaperPracticeStep cards={sessionCards} onFinish={handleFinishPaper} />;
+  }
 
-    const canAdvance = writePassed && speakPassed;
-    const isLastCard = sessionIndex + 1 >= sessionCards.length;
-    const revealKorean = showAnswer || canAdvance;
+  // MODE: SUMMARY
+  if (mode === 'summary') {
+    const entries = Object.values(outcomesById);
+    const cleanCount = entries.filter((o) => o === 'clean').length;
+    const needsWorkCount = entries.filter((o) => o !== 'clean').length;
 
     return (
-      <section aria-label="Phiên ôn tập ngẫu nhiên" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="btn" onClick={handleExitSession}>
-                <ArrowLeft size={16} aria-hidden="true" />
-                <span>Thoát</span>
-              </button>
-              <span className="badge badge-primary">
-                Thẻ ngẫu nhiên {sessionIndex + 1} / {sessionCards.length}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setShowHint((prev) => !prev)}
-                aria-pressed={showHint}
-              >
-                {showHint ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
-                <span>{showHint ? 'Ẩn gợi ý mờ' : 'Hiện gợi ý mờ'}</span>
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setShowAnswer((prev) => !prev)}
-                aria-pressed={showAnswer}
-              >
-                <span>{showAnswer ? 'Ẩn đáp án' : 'Xem đáp án'}</span>
-              </button>
-            </div>
-          </div>
-
+      <section aria-label="Hoàn thành phiên ôn tập">
+        <div className="card" style={{ textAlign: 'center', padding: '26px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
           <div
             style={{
-              padding: '16px 18px',
+              width: 56,
+              height: 56,
               borderRadius: 'var(--radius-md)',
-              background: 'var(--color-primary-soft)',
-              textAlign: 'center',
+              background: 'var(--color-success-soft)',
+              color: 'var(--color-success-dark)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-primary-dark)', textTransform: 'uppercase' }}>
-              Nghĩa tiếng Việt
-            </div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-text)', marginTop: 4 }}>
-              {currentCard.promptVi}
-            </div>
-            {currentCard.hint && (
-              <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>
-                Gợi ý: {currentCard.hint}
-              </div>
+            <CheckCircle2 size={30} aria-hidden="true" />
+          </div>
+          <h2 style={{ margin: 0, fontSize: '1.25rem' }}>
+            {sessionType === 'quick' ? 'Xong lượt ôn nhanh 3 phút!' : 'Hoàn thành phiên ôn tập!'}
+          </h2>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <span className="badge badge-success">Nhớ chắc: {cleanCount} từ</span>
+            {needsWorkCount > 0 && (
+              <span className="badge badge-hint">Sẽ ôn lại sớm: {needsWorkCount} từ</span>
             )}
           </div>
-
-          <div className="split-layout">
-            <div
-              style={{
-                padding: 14,
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                background: 'var(--color-surface-subtle)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 12,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <strong style={{ fontSize: '0.96rem' }}>Bước 1 — Viết lại bằng tiếng Hàn</strong>
-                {writePassed && (
-                  <span className="badge badge-success">
-                    <CheckCircle2 size={14} aria-hidden="true" />
-                    <span>Đạt</span>
-                  </span>
-                )}
-              </div>
-
-              <WritingCanvas
-                targetText={currentCard.targetKorean}
-                showGuide={showHint}
-                normalizeBounds={true}
-                onPass={() => setWritePassed(true)}
-              />
-            </div>
-
-            <div
-              style={{
-                padding: 14,
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                background: 'var(--color-surface-subtle)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 12,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <strong style={{ fontSize: '0.96rem' }}>Bước 2 — Đọc lại bằng tiếng Hàn</strong>
-                {speakPassed && (
-                  <span className="badge badge-success">
-                    <CheckCircle2 size={14} aria-hidden="true" />
-                    <span>Đạt</span>
-                  </span>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                <button
-                  type="button"
-                  className={`btn ${isListening ? 'btn-success' : 'btn-primary'}`}
-                  onClick={handleToggleMic}
-                >
-                  {isListening ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
-                  <span>{isListening ? 'Đang nghe... (Bấm dừng)' : 'Bấm để đọc (ko-KR)'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => speakKorean(currentCard.targetKorean)}
-                >
-                  <Volume2 size={18} aria-hidden="true" />
-                  <span>Nghe mẫu</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => speakKorean(currentCard.targetKorean, { rate: 0.6 })}
-                  title="Nghe chậm (0.6x)"
-                >
-                  <span>Nghe chậm</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    stopListening();
-                    setSpeechError(null);
-                    setSpeakPassed(true);
-                  }}
-                  disabled={speakPassed}
-                >
-                  <Check size={18} aria-hidden="true" />
-                  <span>{speakPassed ? 'Đã xác nhận đọc' : 'Tự xác nhận đã đọc'}</span>
-                </button>
-              </div>
-
-              {(spokenTranscript || speechError || speakPassed) && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className={`badge ${speakPassed ? 'badge-success' : 'badge-hint'}`}
-                  style={{ padding: '8px 12px', fontSize: '0.88rem' }}
-                >
-                  {speakPassed ? (
-                    <CheckCircle2 size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
-                  ) : (
-                    <AlertCircle size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
-                  )}
-                  <span>
-                    {speakPassed
-                      ? spokenTranscript
-                        ? `Chuẩn rồi! Hệ thống nghe được "${spokenTranscript}".`
-                        : 'Đã hoàn thành phần đọc tiếng Hàn.'
-                      : speechError}
-                  </span>
-                </div>
-              )}
-
-              {revealKorean && (
-                <div
-                  style={{
-                    marginTop: 4,
-                    padding: '12px 14px',
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'var(--color-success-soft)',
-                    border: '1px solid var(--color-success)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: 10,
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-success-dark)' }}>
-                      ĐÁP ÁN TIẾNG HÀN
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-                      <span className="kr-text" style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-text)' }}>
-                        {currentCard.targetKorean}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 10,
-              paddingTop: 12,
-              borderTop: '1px solid var(--color-border)',
-            }}
-          >
-            <div style={{ fontSize: '0.88rem', color: canAdvance ? 'var(--color-success-dark)' : 'var(--color-text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
-              {!canAdvance && <Lock size={15} aria-hidden="true" />}
-              <span>
-                {canAdvance
-                  ? 'Tuyệt vời! Bạn đã viết đúng và đọc đúng từ này.'
-                  : 'Cần viết đúng và đọc đúng để mở khóa từ tiếp theo.'}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              className={`btn ${canAdvance ? 'btn-success' : ''}`}
-              disabled={!canAdvance}
-              onClick={handleNextCard}
-            >
-              <span>{isLastCard ? 'Hoàn thành vòng ôn' : 'Từ tiếp theo'}</span>
-              <ArrowRight size={18} aria-hidden="true" />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+            <button type="button" className="btn btn-primary" onClick={() => startSession(sessionType)}>
+              <Zap size={18} aria-hidden="true" />
+              <span>Ôn tiếp lượt mới</span>
+            </button>
+            <button type="button" className="btn" onClick={() => setMode('overview')}>
+              <span>Về kho ôn tập</span>
             </button>
           </div>
         </div>
@@ -757,61 +526,177 @@ export function ReviewDeckView({
     );
   }
 
-  // MODE 1: OVERVIEW / ENTRY SCREEN
+  // MODE: ACTIVE INTERACTIVE SESSION
+  if (mode === 'session' && currentQuestion) {
+    const isAnswered = answeredCorrect !== null;
+    const isLast = sessionIndex + 1 >= questions.length;
+
+    return (
+      <section aria-label="Phiên ôn tập" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <button type="button" className="btn" onClick={() => setMode('overview')} style={{ minHeight: 40, padding: '6px 12px' }}>
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Thoát</span>
+            </button>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              {sessionType === 'quick' && (
+                <span className="badge badge-hint">
+                  <Clock size={14} aria-hidden="true" />
+                  <span>{formatTimer(secondsLeft)}</span>
+                </span>
+              )}
+              <span className="badge badge-primary">
+                {sessionIndex + 1} / {questions.length}
+              </span>
+            </div>
+          </div>
+
+          {currentQuestion.kind === 'jamo-build' ? (
+            <JamoBuildQuestion
+              question={currentQuestion}
+              isAnswered={isAnswered}
+              onSubmitAnswer={handleSubmitJamo}
+            />
+          ) : (
+            <ChoiceQuestion
+              question={currentQuestion}
+              selectedValue={selectedChoice}
+              onSelectOption={handleSelectChoice}
+            />
+          )}
+
+          {sessionType === 'standard' && (
+            <HintLadder
+              card={currentQuestion.card}
+              hintLevel={hintLevel}
+              disabled={isAnswered}
+              onRevealNextHint={handleRevealNextHint}
+            />
+          )}
+
+          {isAnswered && (
+            <>
+              <div
+                className={`badge ${answeredCorrect ? 'badge-success' : 'badge-danger'}`}
+                style={{ padding: '8px 12px', fontSize: '0.88rem' }}
+              >
+                <span>
+                  {answeredCorrect
+                    ? hintLevel > 0
+                      ? 'Đúng rồi! (Có dùng gợi ý nên từ này sẽ giữ ở mốc ôn gần)'
+                      : 'Chính xác! Từ này đã được giãn lịch ôn.'
+                    : 'Chưa đúng — từ này sẽ xuất hiện lại ở cuối lượt và được ưu tiên ôn sớm.'}
+                </span>
+              </div>
+
+              <CardAnchors
+                card={currentQuestion.card}
+                note={notes[currentQuestion.card.id] ?? ''}
+                onSaveNote={(id, text) => onSetCardNote?.(id, text)}
+                autoSpeak={currentQuestion.kind !== 'listen-choice'}
+              />
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button type="button" className="btn btn-primary" onClick={handleNextQuestion}>
+                  <span>
+                    {isLast
+                      ? sessionType === 'standard'
+                        ? 'Sang bước Chép ra giấy'
+                        : 'Xem kết quả'
+                      : 'Câu tiếp theo'}
+                  </span>
+                  <ArrowRight size={17} aria-hidden="true" />
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  // MODE: OVERVIEW
+  const standardBatchSize = Math.min(12, filteredDeckCount);
+
   return (
-    <section aria-label="Ôn tập chủ động" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <section aria-label="Ôn tập chủ động" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div
         className="card"
         style={{
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          textAlign: 'center',
           gap: 14,
-          padding: '28px 20px',
         }}
       >
-        <div
-          style={{
-            width: 58,
-            height: 58,
-            borderRadius: 'var(--radius-md)',
-            background: 'var(--color-primary-soft)',
-            color: 'var(--color-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {reviewDeck.length > 0 ? (
-            <Shuffle size={28} aria-hidden="true" />
-          ) : (
-            <BookOpen size={28} aria-hidden="true" />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
+            {reviewDeck.length > 0 ? `Kho ôn tập (${reviewDeck.length} từ)` : 'Kho ôn tập đang trống'}
+          </h2>
+          {reviewDeck.length > 0 && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <span className="badge badge-hint">Cần ôn: {dueCount}</span>
+              <span className="badge badge-primary">Mới: {newCount}</span>
+              <span className="badge badge-success">Thuộc: {masteredCount}</span>
+            </div>
           )}
         </div>
 
-        <h2 style={{ margin: 0, fontSize: '1.25rem' }}>
+        <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.92rem' }}>
           {reviewDeck.length > 0
-            ? `Kho ôn tập của bạn (${reviewDeck.length} từ)`
-            : 'Kho ôn tập đang trống'}
-        </h2>
-
-        <p style={{ margin: 0, color: 'var(--color-text-muted)', maxWidth: 460 }}>
-          {reviewDeck.length > 0
-            ? `Cần ôn hôm nay: ${dueCount}/${reviewDeck.length} từ (Đã thuộc ${masteredCount}). Bấm Bắt đầu để hệ thống ưu tiên các từ đến hạn — bạn cần viết đúng và đọc đúng từng từ mới được qua từ tiếp theo.`
+            ? 'Mỗi phiên trộn ~65% từ hay quên/đến hạn và ~35% từ mới qua các câu hỏi nghe, ghép Jamo, điền từ và bước chép ra giấy.'
             : 'Hãy đánh dấu "Thêm vào kho ôn" ở Bảng chữ cái / Từ vựng, tự thêm từ mới hoặc dùng nhanh 5 từ cơ bản để bắt đầu.'}
         </p>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 4 }}>
+        {reviewDeck.length > 0 && topics.length > 1 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <label htmlFor="review-topic-select" style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+              Chủ đề:
+            </label>
+            <select
+              id="review-topic-select"
+              value={activeTopic}
+              onChange={(e) => setSelectedTopic(e.target.value)}
+              style={{
+                padding: '8px 12px',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--color-border-strong)',
+                background: 'var(--color-surface)',
+                fontWeight: 600,
+                minHeight: 42,
+              }}
+            >
+              <option value="all">Tất cả chủ đề ({reviewDeck.length})</option>
+              {topics.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           {reviewDeck.length > 0 ? (
             <>
-              <button type="button" className="btn btn-primary" onClick={startQuick10Session}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={standardBatchSize === 0}
+                onClick={() => startSession('standard')}
+              >
                 <Zap size={18} aria-hidden="true" />
-                <span>Ôn nhanh {Math.min(10, reviewDeck.length)} từ</span>
+                <span>Ôn tập ({standardBatchSize} từ)</span>
               </button>
-              <button type="button" className="btn" onClick={startRandomSession}>
-                <Shuffle size={18} aria-hidden="true" />
-                <span>Ôn tất cả ({reviewDeck.length})</span>
+              <button
+                type="button"
+                className="btn"
+                disabled={filteredDeckCount === 0}
+                onClick={() => startSession('quick')}
+              >
+                <Clock size={18} aria-hidden="true" />
+                <span>Ôn nhanh 3 phút</span>
               </button>
               <button type="button" className="btn" onClick={() => setMode('manage')}>
                 <FolderCog size={18} aria-hidden="true" />
@@ -841,12 +726,9 @@ export function ReviewDeckView({
             display: 'flex',
             flexWrap: 'wrap',
             gap: 8,
-            justifyContent: 'center',
             alignItems: 'center',
-            marginTop: 8,
-            paddingTop: 14,
+            paddingTop: 12,
             borderTop: '1px solid var(--color-border)',
-            width: '100%',
           }}
         >
           <button type="button" className="btn" onClick={handleExportBackup}>

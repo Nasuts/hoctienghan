@@ -34,6 +34,7 @@ export default function App() {
     learnedIds,
     masteredReviewIds,
     srsSchedule,
+    notes,
     targetTopik,
     reviewDeck,
     toggleLearned,
@@ -43,6 +44,8 @@ export default function App() {
     updateDeckItem,
     removeFromDeck,
     markReviewMastered,
+    recordReviewOutcome,
+    setCardNote,
     setTargetTopik,
     exportProgressJson,
     importProgressJson,
@@ -183,7 +186,10 @@ export default function App() {
             reviewDeck={reviewDeck}
             masteredReviewIds={masteredReviewIds}
             srsSchedule={srsSchedule}
+            notes={notes}
             onMarkMastered={markReviewMastered}
+            onRecordOutcome={recordReviewOutcome}
+            onSetCardNote={setCardNote}
             onAddStarterPack={addStarterPack}
             onAddCustomWord={addCustomWord}
             onUpdateDeckItem={updateDeckItem}
