@@ -268,18 +268,18 @@ export function SpeakingView({ targetTopik }: SpeakingViewProps) {
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingTop: 6, borderTop: '1px solid var(--color-border)' }}>
-            <button type="button" className="btn" onClick={() => handleStep(-1)}>
-              <ChevronLeft size={18} aria-hidden="true" />
-              <span>Câu trước</span>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, paddingTop: 6, borderTop: '1px solid var(--color-border)' }}>
+            <button type="button" className="btn" onClick={() => handleStep(-1)} style={{ padding: '8px 6px', fontSize: '0.84rem' }}>
+              <ChevronLeft size={16} aria-hidden="true" />
+              <span>Trước</span>
             </button>
-            <button type="button" className="btn" onClick={handleRandom}>
-              <Shuffle size={17} aria-hidden="true" />
+            <button type="button" className="btn" onClick={handleRandom} style={{ padding: '8px 6px', fontSize: '0.84rem' }}>
+              <Shuffle size={16} aria-hidden="true" />
               <span>Ngẫu nhiên</span>
             </button>
-            <button type="button" className="btn" onClick={() => handleStep(1)}>
-              <span>Câu tiếp</span>
-              <ChevronRight size={18} aria-hidden="true" />
+            <button type="button" className="btn" onClick={() => handleStep(1)} style={{ padding: '8px 6px', fontSize: '0.84rem' }}>
+              <span>Sau</span>
+              <ChevronRight size={16} aria-hidden="true" />
             </button>
           </div>
         </div>

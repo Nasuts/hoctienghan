@@ -158,36 +158,36 @@ export function AlphabetView({
 
         {activeChar && (
           <div className="card mobile-order-first" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
                 <div
                   className="kr-text"
                   style={{
-                    width: 84,
-                    height: 84,
+                    width: 72,
+                    height: 72,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     borderRadius: 'var(--radius-md)',
                     background: 'var(--color-primary-soft)',
                     color: 'var(--color-primary-dark)',
-                    fontSize: '2.75rem',
+                    fontSize: '2.4rem',
                     fontWeight: 700,
                     flexShrink: 0,
                   }}
                 >
                   {activeChar.char}
                 </div>
-                <div>
+                <div style={{ minWidth: 0 }}>
                   {activeChar.name && (
-                    <div className="kr-text" style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
+                    <div className="kr-text" style={{ fontSize: '1.02rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
                       {activeChar.name}
                     </div>
                   )}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="btn"

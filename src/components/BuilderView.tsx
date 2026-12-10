@@ -37,8 +37,9 @@ function JamoPicker({ title, options, selectedIndex, onSelect }: JamoPickerProps
               aria-pressed={active}
               onClick={() => onSelect(option.index)}
               style={{
-                padding: '8px 12px',
-                minWidth: option.jamo ? 56 : 112,
+                padding: '8px 10px',
+                minWidth: option.jamo ? 48 : undefined,
+                width: option.jamo ? undefined : '100%',
                 flexDirection: 'column',
                 gap: 2,
               }}
@@ -98,41 +99,45 @@ export function BuilderView({ onGoToWrite }: BuilderViewProps) {
         />
       </div>
 
-      <div className="card mobile-order-first" style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center', textAlign: 'center' }}>
-        <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
-          Âm tiết ghép được
-        </div>
+      <div className="card mobile-order-first mobile-sticky-preview" style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', textAlign: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, width: '100%', flexWrap: 'wrap' }}>
+          <div
+            className="kr-text"
+            style={{
+              width: 88,
+              height: 88,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--color-primary-soft)',
+              color: 'var(--color-primary-dark)',
+              fontSize: '3rem',
+              fontWeight: 700,
+              flexShrink: 0,
+            }}
+          >
+            {syllable}
+          </div>
 
-        <div
-          className="kr-text"
-          style={{
-            width: 140,
-            height: 140,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: 'var(--radius-lg)',
-            background: 'var(--color-primary-soft)',
-            color: 'var(--color-primary-dark)',
-            fontSize: '4.5rem',
-            fontWeight: 700,
-          }}
-        >
-          {syllable}
-        </div>
-
-        <div className="badge badge-primary" style={{ fontSize: '0.92rem', padding: '6px 14px' }}>
-          <span className="kr-text">{initial.jamo}</span>
-          <span>+</span>
-          <span className="kr-text">{medial.jamo}</span>
-          {final.jamo && (
-            <>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
+            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
+              Âm tiết ghép được
+            </div>
+            <div className="badge badge-primary" style={{ fontSize: '0.9rem', padding: '5px 12px' }}>
+              <span className="kr-text">{initial.jamo}</span>
               <span>+</span>
-              <span className="kr-text">{final.jamo}</span>
-            </>
-          )}
-          <span>=</span>
-          <span className="kr-text">{syllable}</span>
+              <span className="kr-text">{medial.jamo}</span>
+              {final.jamo && (
+                <>
+                  <span>+</span>
+                  <span className="kr-text">{final.jamo}</span>
+                </>
+              )}
+              <span>=</span>
+              <span className="kr-text">{syllable}</span>
+            </div>
+          </div>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', width: '100%' }}>

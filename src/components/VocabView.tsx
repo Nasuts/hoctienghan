@@ -120,8 +120,8 @@ export function VocabView({
   };
 
   return (
-    <section aria-label="Từ vựng và Ngữ pháp" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} role="group" aria-label="Chọn mục Từ vựng hoặc Ngữ pháp">
+    <section aria-label="Từ vựng và Ngữ pháp" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="chip-strip" role="group" aria-label="Chọn mục Từ vựng hoặc Ngữ pháp">
         <button
           type="button"
           className={`btn btn-pill ${subTab === 'vocab' ? 'is-active' : ''}`}
@@ -164,76 +164,64 @@ export function VocabView({
               alignItems: 'center',
               justifyContent: 'space-between',
               flexWrap: 'wrap',
-              gap: 10,
+              gap: 8,
+              padding: '10px 12px',
               background: 'var(--color-primary-soft)',
               borderColor: 'var(--color-border-strong)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <Calendar size={18} aria-hidden="true" style={{ color: 'var(--color-primary-dark)' }} />
-              <label htmlFor="today-topic-select" style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--color-primary-dark)' }}>
-                Đề tài hôm nay:
-              </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 200px', minWidth: 0 }}>
+              <Calendar size={17} aria-hidden="true" style={{ color: 'var(--color-primary-dark)', flexShrink: 0 }} />
               <select
                 id="today-topic-select"
-                value={activeTodayTopic}
-                onChange={(e) => handleSetTodayTopic(e.target.value)}
+                aria-label="Chọn chủ đề từ vựng"
+                value={activeTopicFilter}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === 'all') {
+                    handleSelectTopic('all');
+                  } else {
+                    handleSetTodayTopic(val);
+                  }
+                }}
                 style={{
-                  padding: '8px 12px',
+                  flex: 1,
+                  minWidth: 0,
+                  padding: '6px 10px',
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--color-border-strong)',
                   background: 'var(--color-surface)',
                   fontWeight: 700,
+                  fontSize: '0.88rem',
                   minHeight: 40,
                 }}
               >
+                <option value="all">Tất cả lộ trình 1→{targetTopik} ({roadmapVocabItems.length} từ)</option>
                 {availableTopics.map((t) => (
                   <option key={t} value={t}>
-                    [TOPIK {TOPIC_LEVEL_MAP[t] ?? 1}] {t}
+                    [T{TOPIC_LEVEL_MAP[t] ?? 1}] {t}
                   </option>
                 ))}
               </select>
-              <span className="badge badge-success">
-                {todayTopicLearnedCount}/{todayTopicIds.length} đã thêm ôn
-              </span>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => onAddBatchLearned(todayTopicIds)}
-              disabled={todayTopicLearnedCount === todayTopicIds.length}
-            >
-              <PlusCircle size={17} aria-hidden="true" />
-              <span>
-                {todayTopicLearnedCount === todayTopicIds.length
-                  ? 'Đã thêm cả chủ đề'
-                  : 'Thêm cả chủ đề vào kho ôn'}
-              </span>
-            </button>
+            {activeTopicFilter !== 'all' && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ minHeight: 40, padding: '6px 12px', fontSize: '0.84rem' }}
+                onClick={() => onAddBatchLearned(todayTopicIds)}
+                disabled={todayTopicLearnedCount === todayTopicIds.length}
+              >
+                <PlusCircle size={16} aria-hidden="true" />
+                <span>
+                  {todayTopicLearnedCount === todayTopicIds.length
+                    ? `Đã thêm (${todayTopicLearnedCount}/${todayTopicIds.length})`
+                    : `Thêm chủ đề (${todayTopicLearnedCount}/${todayTopicIds.length})`}
+                </span>
+              </button>
+            )}
           </div>
-
-          <div className="chip-strip" role="group" aria-label="Lọc chủ đề từ vựng">
-        <button
-          type="button"
-          className={`btn btn-pill ${activeTopicFilter === 'all' ? 'is-active' : ''}`}
-          aria-pressed={activeTopicFilter === 'all'}
-          onClick={() => handleSelectTopic('all')}
-        >
-          Lộ trình 1→{targetTopik} ({roadmapVocabItems.length})
-        </button>
-        {availableTopics.map((topic) => (
-          <button
-            key={topic}
-            type="button"
-            className={`btn btn-pill ${activeTopicFilter === topic ? 'is-active' : ''}`}
-            aria-pressed={activeTopicFilter === topic}
-            onClick={() => handleSelectTopic(topic)}
-          >
-            {topic} (T{TOPIC_LEVEL_MAP[topic] ?? 1})
-          </button>
-        ))}
-      </div>
 
       {current && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680, width: '100%', margin: '0 auto' }}>
@@ -257,8 +245,8 @@ export function VocabView({
             aria-label={isFlipped ? 'Lật về mặt tiếng Hàn' : 'Lật xem nghĩa tiếng Việt'}
             style={{
               width: '100%',
-              minHeight: 230,
-              padding: '28px 20px',
+              minHeight: 165,
+              padding: '20px 16px',
               borderRadius: 'var(--radius-md)',
               border: '2px solid var(--color-border-strong)',
               background: isFlipped ? 'var(--color-primary-soft)' : 'var(--color-surface-subtle)',

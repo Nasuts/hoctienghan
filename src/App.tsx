@@ -82,22 +82,23 @@ export default function App() {
             <span>Hangul Studio</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
             <label
               htmlFor="target-topik-select"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 6,
-                padding: '4px 10px',
+                gap: 4,
+                padding: '4px 8px',
                 borderRadius: 'var(--radius-pill)',
                 background: 'var(--color-hint-soft)',
                 color: 'var(--color-hint-text)',
-                fontSize: '0.82rem',
+                fontSize: '0.78rem',
                 fontWeight: 700,
+                whiteSpace: 'nowrap',
               }}
             >
-              <span>Mục tiêu: Từ 0 →</span>
+              <span className="nav-label-full">Mục tiêu: Từ 0 →</span>
               <select
                 id="target-topik-select"
                 aria-label="Chọn mục tiêu TOPIK"
@@ -120,8 +121,9 @@ export default function App() {
               </select>
             </label>
 
-            <span className="badge badge-primary" aria-label="Tiến độ học tập">
-              Đã học {learnedIds.length}/{TOTAL_LEARNING_ITEMS}
+            <span className="badge badge-primary" aria-label="Tiến độ học tập" style={{ whiteSpace: 'nowrap', fontSize: '0.76rem', padding: '4px 8px' }}>
+              <span className="nav-label-full">Đã học </span>
+              {learnedIds.length}/{TOTAL_LEARNING_ITEMS}
             </span>
           </div>
         </div>
