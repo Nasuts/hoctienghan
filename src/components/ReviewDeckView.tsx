@@ -649,6 +649,15 @@ export function ReviewDeckView({
                 <button
                   type="button"
                   className="btn"
+                  onClick={() => speakKorean(currentCard.targetKorean, { rate: 0.6 })}
+                  title="Nghe chậm (0.6x)"
+                >
+                  <span>Nghe chậm</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="btn"
                   onClick={() => {
                     stopListening();
                     setSpeechError(null);

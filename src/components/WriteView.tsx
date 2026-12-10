@@ -79,6 +79,16 @@ export function WriteView({ initialTarget, onGoToAlphabet }: WriteViewProps) {
             <button
               type="button"
               className="btn"
+              onClick={() => speakKorean(selectedText, { rate: 0.6 })}
+              aria-label={`Nghe chậm ${selectedText}`}
+              title="Nghe chậm (0.6x)"
+            >
+              <span>Nghe chậm</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn"
               onClick={() => setShowGuide((prev) => !prev)}
               aria-pressed={showGuide}
             >

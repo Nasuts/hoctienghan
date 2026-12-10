@@ -153,7 +153,7 @@ export function BuilderView({ onGoToWrite }: BuilderViewProps) {
             disabled={!syllable}
             title="Nghe chậm (0.6x)"
           >
-            <span>0.6x</span>
+            <span>Nghe chậm</span>
           </button>
 
           <button

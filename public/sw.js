@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hangul-studio-v3';
+const CACHE_NAME = 'hangul-studio-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
