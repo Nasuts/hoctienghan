@@ -41,3 +41,38 @@ export function getSyllableReading(
 ): string {
   return `${initialRom.trim()}${medialRom.trim()}${finalRom.trim()}`;
 }
+
+export interface DecomposedHangul {
+  initialIdx: number;
+  medialIdx: number;
+  finalIdx: number;
+}
+
+/**
+ * Decomposes a single Hangul syllable (U+AC00..U+D7A3) into Choseong, Jungseong, and Jongseong indices.
+ * Returns null for non-syllable characters or multi-character strings.
+ */
+export function decomposeHangul(char: string): DecomposedHangul | null {
+  if (char.length !== 1) return null;
+  const code = char.charCodeAt(0);
+  const offset = code - HANGUL_SYLLABLE_BASE;
+  if (offset < 0 || offset >= INITIAL_COUNT * MEDIAL_COUNT * FINAL_COUNT) {
+    return null;
+  }
+  const finalIdx = offset % FINAL_COUNT;
+  const medialIdx = Math.floor(offset / FINAL_COUNT) % MEDIAL_COUNT;
+  const initialIdx = Math.floor(offset / (MEDIAL_COUNT * FINAL_COUNT));
+  return { initialIdx, medialIdx, finalIdx };
+}
+
+/**
+ * Returns true when `text` consists solely of 1..maxLen Hangul syllables (no spaces/punctuation/standalone jamo).
+ */
+export function isPureHangulSyllables(text: string, minLen = 1, maxLen = 3): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length < minLen || trimmed.length > maxLen) return false;
+  for (const ch of trimmed) {
+    if (!decomposeHangul(ch)) return false;
+  }
+  return true;
+}
