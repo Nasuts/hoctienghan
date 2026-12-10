@@ -187,16 +187,26 @@ export function AlphabetView({
                 </div>
               </div>
 
-              <button
-                type="button"
-                className="btn"
-                onClick={() => speakKorean(activeChar.char)}
-                aria-label={`Nghe phát âm chữ ${activeChar.char}`}
-                style={{ flexShrink: 0 }}
-              >
-                <Volume2 size={18} aria-hidden="true" />
-                <span>Nghe</span>
-              </button>
+              <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => speakKorean(activeChar.char)}
+                  aria-label={`Nghe phát âm chữ ${activeChar.char}`}
+                >
+                  <Volume2 size={18} aria-hidden="true" />
+                  <span>Nghe</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => speakKorean(activeChar.char, { rate: 0.6 })}
+                  aria-label={`Nghe chậm chữ ${activeChar.char}`}
+                  title="Nghe chậm (0.6x)"
+                >
+                  <span>0.6x</span>
+                </button>
+              </div>
             </div>
 
             <div

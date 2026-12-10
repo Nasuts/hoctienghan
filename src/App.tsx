@@ -33,6 +33,7 @@ export default function App() {
   const {
     learnedIds,
     masteredReviewIds,
+    srsSchedule,
     targetTopik,
     reviewDeck,
     toggleLearned,
@@ -181,6 +182,7 @@ export default function App() {
           <ReviewDeckView
             reviewDeck={reviewDeck}
             masteredReviewIds={masteredReviewIds}
+            srsSchedule={srsSchedule}
             onMarkMastered={markReviewMastered}
             onAddStarterPack={addStarterPack}
             onAddCustomWord={addCustomWord}

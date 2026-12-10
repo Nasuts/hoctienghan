@@ -18,10 +18,10 @@ describe('learningStore pure helpers', () => {
   });
 
   it('returns empty default state when localStorage is empty or contains corrupted JSON', () => {
-    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {}, targetTopik: 3 });
+    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {}, targetTopik: 3, srsSchedule: {} });
 
     window.localStorage.setItem(PROGRESS_STORAGE_KEY, '{not-valid-json');
-    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {}, targetTopik: 3 });
+    expect(loadProgress()).toEqual({ learnedIds: [], masteredReviewIds: [], customWords: [], overrides: {}, targetTopik: 3, srsSchedule: {} });
 
     window.localStorage.setItem(
       PROGRESS_STORAGE_KEY,
@@ -33,6 +33,7 @@ describe('learningStore pure helpers', () => {
       customWords: [],
       overrides: {},
       targetTopik: 3,
+      srsSchedule: {},
     });
   });
 
@@ -51,6 +52,7 @@ describe('learningStore pure helpers', () => {
       customWords: [],
       overrides: {},
       targetTopik: 4,
+      srsSchedule: {},
     });
   });
 
@@ -105,13 +107,14 @@ describe('useLearningStore hook', () => {
     });
 
     expect(result.current.isReviewMastered('vocab-bap')).toBe(true);
-    expect(loadProgress()).toEqual({
+    expect(loadProgress()).toMatchObject({
       learnedIds: ['hangul-a', 'vocab-bap'],
       masteredReviewIds: ['vocab-bap'],
       customWords: [],
       overrides: {},
       targetTopik: 3,
     });
+    expect(loadProgress().srsSchedule?.['vocab-bap']?.stage).toBe(0);
 
     act(() => {
       result.current.toggleLearned('hangul-a');
@@ -207,5 +210,27 @@ describe('useLearningStore hook', () => {
       res = fresh.current.importProgressJson('{bad json');
     });
     expect(res.ok).toBe(false);
+  });
+
+  it('schedules SRS intervals when marking cards mastered and resets when unmarked', () => {
+    const { result } = renderHook(() => useLearningStore());
+    act(() => {
+      result.current.addStarterPack();
+      result.current.markReviewMastered('vocab-ne', true);
+    });
+
+    const first = result.current.srsSchedule['vocab-ne'];
+    expect(first?.stage).toBe(0);
+    expect(first?.nextReviewAt).toBeGreaterThan(Date.now());
+
+    act(() => {
+      result.current.markReviewMastered('vocab-ne', true);
+    });
+    expect(result.current.srsSchedule['vocab-ne']?.stage).toBe(1);
+
+    act(() => {
+      result.current.markReviewMastered('vocab-ne', false);
+    });
+    expect(result.current.srsSchedule['vocab-ne']).toBeUndefined();
   });
 });

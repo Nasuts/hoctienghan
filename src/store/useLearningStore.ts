@@ -6,11 +6,13 @@ import type {
   HangulChar,
   ReviewCard,
   ReviewItemPatch,
+  SrsEntry,
   TopikLevel,
   VocabItem,
 } from '../types/learning';
 
 export const PROGRESS_STORAGE_KEY = 'hangul_studio_progress_v1';
+export const SRS_INTERVAL_DAYS = [1, 3, 7, 14, 30] as const;
 
 export interface LearningProgress {
   learnedIds: string[];
@@ -18,6 +20,7 @@ export interface LearningProgress {
   customWords: CustomReviewItem[];
   overrides: Record<string, ReviewItemPatch>;
   targetTopik?: TopikLevel;
+  srsSchedule?: Record<string, SrsEntry>;
 }
 
 const DEFAULT_PROGRESS: LearningProgress = {
@@ -26,6 +29,7 @@ const DEFAULT_PROGRESS: LearningProgress = {
   customWords: [],
   overrides: {},
   targetTopik: 3,
+  srsSchedule: {},
 };
 
 function sanitizeTopikLevel(val: unknown): TopikLevel {
@@ -115,6 +119,26 @@ function sanitizeOverrides(values: unknown): Record<string, ReviewItemPatch> {
   return result;
 }
 
+function sanitizeSrsSchedule(values: unknown): Record<string, SrsEntry> {
+  if (!values || typeof values !== 'object' || Array.isArray(values)) return {};
+  const result: Record<string, SrsEntry> = {};
+  for (const [id, val] of Object.entries(values as Record<string, unknown>)) {
+    if (!val || typeof val !== 'object') continue;
+    const r = val as Record<string, unknown>;
+    if (
+      typeof r.stage === 'number' &&
+      Number.isInteger(r.stage) &&
+      r.stage >= 0 &&
+      typeof r.nextReviewAt === 'number' &&
+      Number.isFinite(r.nextReviewAt) &&
+      r.nextReviewAt > 0
+    ) {
+      result[id] = { stage: r.stage, nextReviewAt: r.nextReviewAt };
+    }
+  }
+  return result;
+}
+
 export function parseProgressJson(raw: string): LearningProgress | null {
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -128,6 +152,7 @@ export function parseProgressJson(raw: string): LearningProgress | null {
       customWords: sanitizeCustomWords(record.customWords),
       overrides: sanitizeOverrides(record.overrides),
       targetTopik: sanitizeTopikLevel(record.targetTopik),
+      srsSchedule: sanitizeSrsSchedule(record.srsSchedule),
     };
   } catch {
     return null;
@@ -154,6 +179,7 @@ export function saveProgress(progress: LearningProgress): void {
       customWords: sanitizeCustomWords(progress.customWords),
       overrides: sanitizeOverrides(progress.overrides),
       targetTopik: sanitizeTopikLevel(progress.targetTopik),
+      srsSchedule: sanitizeSrsSchedule(progress.srsSchedule),
     };
     window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(sanitized));
   } catch {
@@ -338,7 +364,17 @@ export function useLearningStore() {
       const masteredReviewIds = mastered
         ? uniqueStrings([...prev.masteredReviewIds, id])
         : prev.masteredReviewIds.filter((item) => item !== id);
-      return { ...prev, masteredReviewIds };
+      const prevSrs = prev.srsSchedule ?? {};
+      let srsSchedule: Record<string, SrsEntry>;
+      if (mastered) {
+        const nextStage = Math.min(SRS_INTERVAL_DAYS.length - 1, (prevSrs[id]?.stage ?? -1) + 1);
+        const nextReviewAt = Date.now() + SRS_INTERVAL_DAYS[nextStage] * 86_400_000;
+        srsSchedule = { ...prevSrs, [id]: { stage: nextStage, nextReviewAt } };
+      } else {
+        const { [id]: _removed, ...rest } = prevSrs;
+        srsSchedule = rest;
+      }
+      return { ...prev, masteredReviewIds, srsSchedule };
     });
   }, []);
 
@@ -374,6 +410,7 @@ export function useLearningStore() {
   return {
     learnedIds: progress.learnedIds,
     masteredReviewIds: progress.masteredReviewIds,
+    srsSchedule: progress.srsSchedule ?? {},
     targetTopik: progress.targetTopik ?? 3,
     reviewDeck,
     toggleLearned,

@@ -150,15 +150,25 @@ export function ListeningQuiz() {
         </span>
       </div>
 
-      <button
-        type="button"
-        className="btn btn-primary"
-        onClick={() => speakKorean(question.target.syllable)}
-        style={{ padding: '12px 24px', fontSize: '1rem' }}
-      >
-        <Volume2 size={20} aria-hidden="true" />
-        <span>Nghe âm thanh & Chọn chữ đúng</span>
-      </button>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => speakKorean(question.target.syllable)}
+          style={{ padding: '12px 24px', fontSize: '1rem' }}
+        >
+          <Volume2 size={20} aria-hidden="true" />
+          <span>Nghe âm thanh & Chọn chữ đúng</span>
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => speakKorean(question.target.syllable, { rate: 0.6 })}
+          title="Nghe chậm (0.6x)"
+        >
+          <span>Nghe chậm</span>
+        </button>
+      </div>
 
       <div
         style={{

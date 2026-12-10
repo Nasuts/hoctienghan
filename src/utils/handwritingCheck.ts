@@ -165,20 +165,21 @@ function computeMinZoneMatch(
   userTotal: number,
   refTotal: number
 ): { minZoneCoverage: number; minZonePrecision: number } {
-  const GRID = 3;
-  const CELLS = GRID * GRID;
-  const rCount = new Int32Array(CELLS);
-  const rHit = new Int32Array(CELLS);
-  const uCount = new Int32Array(CELLS);
-  const uHit = new Int32Array(CELLS);
+  const gridY = 3;
+  const gridX = width > height * 1.6 ? Math.min(8, Math.round((width / height) * 3)) : 3;
+  const cells = gridX * gridY;
+  const rCount = new Int32Array(cells);
+  const rHit = new Int32Array(cells);
+  const uCount = new Int32Array(cells);
+  const uHit = new Int32Array(cells);
 
   for (let y = 0; y < height; y++) {
-    const zy = Math.min(GRID - 1, Math.floor((y * GRID) / height));
+    const zy = Math.min(gridY - 1, Math.floor((y * gridY) / height));
     const row = y * width;
     for (let x = 0; x < width; x++) {
-      const zx = Math.min(GRID - 1, Math.floor((x * GRID) / width));
+      const zx = Math.min(gridX - 1, Math.floor((x * gridX) / width));
       const idx = row + x;
-      const zIdx = zy * GRID + zx;
+      const zIdx = zy * gridX + zx;
       if (rMask[idx] > 0) {
         rCount[zIdx]++;
         if (dilatedUser[idx] > 0) rHit[zIdx]++;
@@ -192,10 +193,10 @@ function computeMinZoneMatch(
 
   let minZoneCoverage = 1;
   let minZonePrecision = 1;
-  const minRefCell = refTotal * 0.04;
-  const minUserCell = userTotal * 0.04;
+  const minRefCell = refTotal * (0.36 / cells);
+  const minUserCell = userTotal * (0.36 / cells);
 
-  for (let i = 0; i < CELLS; i++) {
+  for (let i = 0; i < cells; i++) {
     if (rCount[i] >= minRefCell) {
       minZoneCoverage = Math.min(minZoneCoverage, rHit[i] / rCount[i]);
     }
@@ -286,7 +287,10 @@ export function evaluateMasks(
     const aspectRatio = Math.min(uAspect, rAspect) / Math.max(uAspect, rAspect);
     aspectPenalty = aspectRatio < 0.62 ? aspectRatio / 0.62 : 1;
 
-    if (rAspect >= 1) {
+    if (rAspect > 1.5) {
+      evalH = 48;
+      evalW = Math.min(240, Math.round(evalH * rAspect));
+    } else if (rAspect >= 1) {
       evalW = NORM_MAX;
       evalH = Math.max(NORM_MIN, Math.round(NORM_MAX / rAspect));
     } else {
@@ -398,7 +402,7 @@ function renderReferenceMask(targetText: string, width: number, height: number):
 
 /**
  * Extracts a binary ink mask (1 = dark pen/pencil stroke, 0 = bright paper)
- * from an RGBA buffer using adaptive luminance thresholding.
+ * from an RGBA buffer using local adaptive luminance thresholding (integral image).
  */
 export function extractInkMaskFromRgba(
   rgba: Uint8ClampedArray,
@@ -409,27 +413,48 @@ export function extractInkMaskFromRgba(
   const mask = new Uint8Array(total);
   if (total <= 0 || rgba.length < total * 4) return mask;
 
-  let lumSum = 0;
-  let visibleCount = 0;
   const lums = new Float32Array(total);
+  const stride = width + 1;
+  const intLum = new Float64Array(stride * (height + 1));
+  const intCnt = new Int32Array(stride * (height + 1));
 
-  for (let i = 0; i < total; i++) {
-    const a = rgba[i * 4 + 3];
-    if (a <= 20) continue;
-    const lum = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
-    lums[i] = lum;
-    lumSum += lum;
-    visibleCount++;
+  for (let y = 0; y < height; y++) {
+    let rowLum = 0;
+    let rowCnt = 0;
+    const rowOff = y * width;
+    const iRow = (y + 1) * stride;
+    const pRow = y * stride;
+    for (let x = 0; x < width; x++) {
+      const idx = rowOff + x;
+      if (rgba[idx * 4 + 3] > 20) {
+        const lum = 0.299 * rgba[idx * 4] + 0.587 * rgba[idx * 4 + 1] + 0.114 * rgba[idx * 4 + 2];
+        lums[idx] = lum;
+        rowLum += lum;
+        rowCnt++;
+      }
+      intLum[iRow + x + 1] = intLum[pRow + x + 1] + rowLum;
+      intCnt[iRow + x + 1] = intCnt[pRow + x + 1] + rowCnt;
+    }
   }
 
-  if (visibleCount === 0) return mask;
-  const meanLum = lumSum / visibleCount;
-  if (meanLum < 50) return mask;
-
-  const threshold = Math.min(185, meanLum - 28);
-  for (let i = 0; i < total; i++) {
-    if (rgba[i * 4 + 3] > 20 && lums[i] < threshold) {
-      mask[i] = 1;
+  const win = Math.max(4, Math.round(Math.min(width, height) * 0.08));
+  for (let y = 0; y < height; y++) {
+    const y0 = Math.max(0, y - win);
+    const y1 = Math.min(height - 1, y + win) + 1;
+    const rowOff = y * width;
+    for (let x = 0; x < width; x++) {
+      const idx = rowOff + x;
+      if (rgba[idx * 4 + 3] <= 20) continue;
+      const x0 = Math.max(0, x - win);
+      const x1 = Math.min(width - 1, x + win) + 1;
+      const cnt = intCnt[y1 * stride + x1] - intCnt[y0 * stride + x1] - intCnt[y1 * stride + x0] + intCnt[y0 * stride + x0];
+      if (cnt <= 0) continue;
+      const localLum =
+        (intLum[y1 * stride + x1] - intLum[y0 * stride + x1] - intLum[y1 * stride + x0] + intLum[y0 * stride + x0]) /
+        cnt;
+      if (localLum >= 45 && lums[idx] < localLum - 22 && lums[idx] < 195) {
+        mask[idx] = 1;
+      }
     }
   }
   return mask;

@@ -344,6 +344,15 @@ export function VocabView({
                 <Volume2 size={18} aria-hidden="true" />
                 <span>Nghe</span>
               </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => speakKorean(current.korean, { rate: 0.6 })}
+                aria-label={`Nghe chậm ${current.korean}`}
+                title="Nghe chậm (0.6x)"
+              >
+                <span>0.6x</span>
+              </button>
 
               <button
                 type="button"

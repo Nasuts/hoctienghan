@@ -145,6 +145,35 @@ describe('extractInkMaskFromRgba', () => {
     expect(inkMask[2 * w + 3]).toBe(1);
     expect(inkMask[0]).toBe(0);
   });
+
+  it('ignores uneven shadow on paper while still extracting dark ink strokes', () => {
+    const w = 24;
+    const h = 16;
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const bg = x < 12 ? 235 : 130; // right half is under a shadow
+        const idx = (y * w + x) * 4;
+        rgba[idx] = bg;
+        rgba[idx + 1] = bg;
+        rgba[idx + 2] = bg;
+        rgba[idx + 3] = 255;
+      }
+    }
+
+    // Ink stroke inside the shadowed right half (luminance 60 vs local 130)
+    for (const x of [17, 18]) {
+      const idx = (8 * w + x) * 4;
+      rgba[idx] = 60;
+      rgba[idx + 1] = 60;
+      rgba[idx + 2] = 60;
+    }
+
+    const mask = extractInkMaskFromRgba(rgba, w, h);
+    expect(mask[8 * w + 17]).toBe(1);
+    expect(mask[8 * w + 18]).toBe(1);
+    expect(mask[2 * w + 20]).toBe(0); // shadowed paper must not be treated as ink
+  });
 });
 
 describe('getCenterStripCropRect', () => {

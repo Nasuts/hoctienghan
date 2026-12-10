@@ -22,13 +22,14 @@ import {
   Volume2,
   Zap,
 } from 'lucide-react';
-import type { ReviewCard, ReviewItemPatch } from '../types/learning';
+import type { ReviewCard, ReviewItemPatch, SrsEntry } from '../types/learning';
 import { listenKorean, matchesKoreanSpeech, speakKorean } from '../utils/speech';
 import { WritingCanvas } from './WritingCanvas';
 
 export interface ReviewDeckViewProps {
   reviewDeck: ReviewCard[];
   masteredReviewIds: string[];
+  srsSchedule?: Record<string, SrsEntry>;
   onMarkMastered: (id: string, mastered: boolean) => void;
   onAddStarterPack: () => void;
   onAddCustomWord: (input: ReviewItemPatch) => void;
@@ -53,6 +54,7 @@ function shuffleCards(cards: ReviewCard[]): ReviewCard[] {
 export function ReviewDeckView({
   reviewDeck,
   masteredReviewIds,
+  srsSchedule = {},
   onMarkMastered,
   onAddStarterPack,
   onAddCustomWord,
@@ -80,11 +82,9 @@ export function ReviewDeckView({
   // Add / Edit form state in Manage mode
   const [newKorean, setNewKorean] = useState('');
   const [newMeaning, setNewMeaning] = useState('');
-  const [newReading, setNewReading] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editKorean, setEditKorean] = useState('');
   const [editMeaning, setEditMeaning] = useState('');
-  const [editReading, setEditReading] = useState('');
   const [backupNotice, setBackupNotice] = useState<{ ok: boolean; message: string } | null>(null);
 
   const stopListeningRef = useRef<(() => void) | null>(null);
@@ -119,6 +119,13 @@ export function ReviewDeckView({
     () => reviewDeck.filter((c) => masteredReviewIds.includes(c.id)).length,
     [reviewDeck, masteredReviewIds]
   );
+  const dueCount = useMemo(() => {
+    const now = Date.now();
+    return reviewDeck.filter((c) => {
+      const entry = srsSchedule[c.id];
+      return !entry || entry.nextReviewAt <= now;
+    }).length;
+  }, [reviewDeck, srsSchedule]);
 
   // Auto-mark mastered once both write and speak pass for the current session card
   useEffect(() => {
@@ -144,9 +151,16 @@ export function ReviewDeckView({
 
   const startQuick10Session = () => {
     if (reviewDeck.length === 0) return;
-    const unmastered = reviewDeck.filter((c) => !masteredReviewIds.includes(c.id));
-    const mastered = reviewDeck.filter((c) => masteredReviewIds.includes(c.id));
-    const prioritized = [...shuffleCards(unmastered), ...shuffleCards(mastered)].slice(0, 10);
+    const now = Date.now();
+    const dueCards = reviewDeck.filter((c) => {
+      const entry = srsSchedule[c.id];
+      return !entry || entry.nextReviewAt <= now;
+    });
+    const scheduledLater = reviewDeck.filter((c) => {
+      const entry = srsSchedule[c.id];
+      return Boolean(entry && entry.nextReviewAt > now);
+    });
+    const prioritized = [...shuffleCards(dueCards), ...shuffleCards(scheduledLater)].slice(0, 10);
     setSessionCards(prioritized);
     setSessionIndex(0);
     setSessionDone(false);
@@ -236,18 +250,16 @@ export function ReviewDeckView({
     onAddCustomWord({
       targetKorean: newKorean,
       promptVi: newMeaning,
-      reading: newReading,
+      reading: '',
     });
     setNewKorean('');
     setNewMeaning('');
-    setNewReading('');
   };
 
   const handleStartEdit = (card: ReviewCard) => {
     setEditingId(card.id);
     setEditKorean(card.targetKorean);
     setEditMeaning(card.promptVi);
-    setEditReading(card.reading);
   };
 
   const handleSaveEdit = (id: string) => {
@@ -255,7 +267,7 @@ export function ReviewDeckView({
     onUpdateDeckItem(id, {
       targetKorean: editKorean,
       promptVi: editMeaning,
-      reading: editReading,
+      reading: '',
     });
     setEditingId(null);
   };
@@ -326,19 +338,6 @@ export function ReviewDeckView({
                 minHeight: 44,
               }}
             />
-            <input
-              type="text"
-              value={newReading}
-              onChange={(e) => setNewReading(e.target.value)}
-              placeholder="Cách đọc (không bắt buộc)"
-              aria-label="Cách đọc"
-              style={{
-                padding: '10px 12px',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--color-border-strong)',
-                minHeight: 44,
-              }}
-            />
           </div>
           <div>
             <button type="submit" className="btn btn-primary">
@@ -395,19 +394,6 @@ export function ReviewDeckView({
                           value={editMeaning}
                           onChange={(e) => setEditMeaning(e.target.value)}
                           aria-label="Sửa nghĩa tiếng Việt"
-                          style={{
-                            padding: '8px 10px',
-                            borderRadius: 'var(--radius-sm)',
-                            border: '1px solid var(--color-border-strong)',
-                            minHeight: 42,
-                          }}
-                        />
-                        <input
-                          type="text"
-                          value={editReading}
-                          onChange={(e) => setEditReading(e.target.value)}
-                          aria-label="Sửa cách đọc"
-                          placeholder="Cách đọc"
                           style={{
                             padding: '8px 10px',
                             borderRadius: 'var(--radius-sm)',
@@ -803,7 +789,7 @@ export function ReviewDeckView({
 
         <p style={{ margin: 0, color: 'var(--color-text-muted)', maxWidth: 460 }}>
           {reviewDeck.length > 0
-            ? `Đã thuộc ${masteredCount}/${reviewDeck.length} từ. Bấm Bắt đầu để hệ thống trộn ngẫu nhiên các từ — bạn cần viết đúng và đọc đúng từng từ mới được qua từ tiếp theo.`
+            ? `Cần ôn hôm nay: ${dueCount}/${reviewDeck.length} từ (Đã thuộc ${masteredCount}). Bấm Bắt đầu để hệ thống ưu tiên các từ đến hạn — bạn cần viết đúng và đọc đúng từng từ mới được qua từ tiếp theo.`
             : 'Hãy đánh dấu "Thêm vào kho ôn" ở Bảng chữ cái / Từ vựng, tự thêm từ mới hoặc dùng nhanh 5 từ cơ bản để bắt đầu.'}
         </p>
 

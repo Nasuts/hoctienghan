@@ -148,6 +148,16 @@ export function BuilderView({ onGoToWrite }: BuilderViewProps) {
 
           <button
             type="button"
+            className="btn"
+            onClick={() => speakKorean(syllable, { rate: 0.6 })}
+            disabled={!syllable}
+            title="Nghe chậm (0.6x)"
+          >
+            <span>0.6x</span>
+          </button>
+
+          <button
+            type="button"
             className="btn btn-primary"
             onClick={() => onGoToWrite(syllable)}
             disabled={!syllable}

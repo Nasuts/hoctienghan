@@ -95,7 +95,7 @@ export function normalizeTextForSpeech(text: string): string {
   return JAMO_SPEECH_MAP[trimmed] ?? trimmed;
 }
 
-function playKoreanAudioFallback(text: string, onFail?: () => void): void {
+function playKoreanAudioFallback(text: string, rate = 0.92, onFail?: () => void): void {
   if (typeof Audio === 'undefined') {
     onFail?.();
     return;
@@ -108,7 +108,7 @@ function playKoreanAudioFallback(text: string, onFail?: () => void): void {
     const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ko&client=tw-ob&q=${encodeURIComponent(text)}`;
     const audio = new Audio(url);
     audio.volume = 1;
-    audio.playbackRate = 0.92;
+    audio.playbackRate = rate;
     audio.setAttribute('referrerpolicy', 'no-referrer');
     if (onFail) {
       audio.onerror = onFail;
@@ -147,10 +147,10 @@ export function pickBestKoreanVoice<T extends { lang: string; name?: string; loc
   );
 }
 
-function speakViaSynthesis(spokenText: string): void {
+function speakViaSynthesis(spokenText: string, rate = 0.85): void {
   const synth = window.speechSynthesis;
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
-    playKoreanAudioFallback(spokenText);
+    playKoreanAudioFallback(spokenText, rate);
     return;
   }
 
@@ -159,7 +159,7 @@ function speakViaSynthesis(spokenText: string): void {
     const koVoice = pickBestKoreanVoice(voices);
 
     if (voices.length > 0 && !koVoice) {
-      playKoreanAudioFallback(spokenText);
+      playKoreanAudioFallback(spokenText, rate);
       return;
     }
 
@@ -169,18 +169,18 @@ function speakViaSynthesis(spokenText: string): void {
 
     const utterance = new SpeechSynthesisUtterance(spokenText);
     utterance.lang = 'ko-KR';
-    utterance.rate = 0.85;
+    utterance.rate = rate;
     utterance.pitch = 1;
     utterance.volume = 1;
     if (koVoice) {
       utterance.voice = koVoice;
     }
     utterance.onerror = () => {
-      playKoreanAudioFallback(spokenText);
+      playKoreanAudioFallback(spokenText, rate);
     };
     synth.speak(utterance);
   } catch {
-    playKoreanAudioFallback(spokenText);
+    playKoreanAudioFallback(spokenText, rate);
   }
 }
 
@@ -188,12 +188,13 @@ function speakViaSynthesis(spokenText: string): void {
  * Pronounces Korean text clearly via Web Speech API (`ko-KR`) synchronously
  * inside the user gesture (required by iOS Safari), expanding lone Hangul Jamo.
  */
-export function speakKorean(text: string): void {
+export function speakKorean(text: string, options?: { rate?: number }): void {
   const trimmed = text.trim();
   if (!trimmed || typeof window === 'undefined') return;
 
+  const rate = options?.rate ?? 0.85;
   const spokenText = normalizeTextForSpeech(trimmed);
-  speakViaSynthesis(spokenText);
+  speakViaSynthesis(spokenText, rate);
 }
 
 export function isSpeechRecognitionSupported(): boolean {

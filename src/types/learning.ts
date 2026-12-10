@@ -59,6 +59,11 @@ export interface ReviewItemPatch {
   hint?: string;
 }
 
+export interface SrsEntry {
+  stage: number;
+  nextReviewAt: number;
+}
+
 export interface HandwritingResult {
   score: number;
   passed: boolean;

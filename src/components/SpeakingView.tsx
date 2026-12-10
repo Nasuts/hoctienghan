@@ -221,6 +221,14 @@ export function SpeakingView({ targetTopik }: SpeakingViewProps) {
               <Volume2 size={18} aria-hidden="true" />
               <span>Nghe mẫu</span>
             </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => speakKorean(current.korean, { rate: 0.6 })}
+              title="Nghe chậm (0.6x)"
+            >
+              <span>0.6x</span>
+            </button>
 
             <button
               type="button"
