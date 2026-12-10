@@ -446,3 +446,50 @@ textarea {
   background: var(--color-surface);
   cursor: crosshair;
 }
+
+/* Printable Worksheet */
+.print-worksheet {
+  display: none;
+}
+
+@media print {
+  .app-header,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  .app-shell {
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-worksheet {
+    display: block !important;
+  }
+
+  .print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5pt;
+  }
+
+  .print-table th,
+  .print-table td {
+    border: 1px solid #94A3B8;
+    padding: 8pt 6pt;
+    vertical-align: middle;
+  }
+
+  .print-trace-cell {
+    text-align: center;
+    font-size: 14pt;
+    color: #CBD5E1;
+  }
+
+  .print-blank-cell {
+    width: 11%;
+    height: 30pt;
+  }
+}
