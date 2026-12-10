@@ -112,6 +112,15 @@ export function WritingCanvas({
     }
   }, [cameraOpen]);
 
+  useEffect(() => {
+    if (!cameraOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') stopCamera();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [cameraOpen, stopCamera]);
+
   const handleUndo = () => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d', { willReadFrequently: true });
@@ -440,84 +449,123 @@ export function WritingCanvas({
 
       {cameraOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chụp ảnh chữ viết trên giấy"
+          onClick={stopCamera}
           style={{
-            width: '100%',
-            maxWidth: width,
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1000,
+            background: 'rgba(15, 23, 42, 0.72)',
             display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            padding: 10,
-            borderRadius: 'var(--radius-md)',
-            border: '2px solid var(--color-primary)',
-            background: '#0F172A',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
           }}
         >
           <div
+            onClick={(e) => e.stopPropagation()}
             style={{
-              position: 'relative',
               width: '100%',
-              aspectRatio: '4 / 3',
-              overflow: 'hidden',
-              borderRadius: 'var(--radius-sm)',
+              maxWidth: 480,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+              padding: 16,
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--color-border)',
+              background: 'var(--color-surface)',
+              boxShadow: '0 20px 50px rgba(15, 23, 42, 0.35)',
             }}
           >
-            <video
-              ref={videoRef}
-              playsInline
-              muted
-              autoPlay
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-            />
-            {/* Center 1-line strip overlay (80% width x 36% height) */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <strong style={{ fontSize: '0.98rem' }}>
+                Chụp ảnh giấy{cleanText ? ` — ${cleanText}` : ''}
+              </strong>
+              <button
+                type="button"
+                className="btn"
+                onClick={stopCamera}
+                aria-label="Đóng camera"
+                style={{ padding: '6px 10px' }}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+
             <div
-              aria-hidden="true"
               style={{
-                position: 'absolute',
-                left: '10%',
-                top: '32%',
-                width: '80%',
-                height: '36%',
-                border: '2px solid #FFFFFF',
-                borderRadius: 8,
-                boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.55)',
-                pointerEvents: 'none',
-                display: 'flex',
-                alignItems: 'flex-end',
-                justifyContent: 'center',
-                paddingBottom: 4,
+                position: 'relative',
+                width: '100%',
+                aspectRatio: '4 / 3',
+                overflow: 'hidden',
+                borderRadius: 'var(--radius-sm)',
+                background: '#0F172A',
               }}
             >
-              <span
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                autoPlay
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
+              {/* Center 1-line strip overlay (80% width x 36% height) */}
+              <div
+                aria-hidden="true"
                 style={{
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  color: '#FFFFFF',
-                  background: 'rgba(79, 70, 229, 0.85)',
-                  padding: '2px 8px',
-                  borderRadius: 999,
+                  position: 'absolute',
+                  left: '10%',
+                  top: '32%',
+                  width: '80%',
+                  height: '36%',
+                  border: '2px solid #FFFFFF',
+                  borderRadius: 8,
+                  boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.55)',
+                  pointerEvents: 'none',
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  justifyContent: 'center',
+                  paddingBottom: 4,
                 }}
               >
-                Đưa 1 dòng chữ vào khung giữa
-              </span>
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    color: '#FFFFFF',
+                    background: 'rgba(79, 70, 229, 0.85)',
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                  }}
+                >
+                  Đưa 1 dòng chữ vào khung giữa
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <button type="button" className="btn btn-success" onClick={handleCaptureFromCamera}>
-              <Camera size={17} aria-hidden="true" />
-              <span>Chụp & Chấm ngay</span>
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                stopCamera();
-                fileInputRef.current?.click();
-              }}
-            >
-              <Upload size={17} aria-hidden="true" />
-              <span>Chọn ảnh</span>
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button type="button" className="btn btn-success" onClick={handleCaptureFromCamera}>
+                <Camera size={17} aria-hidden="true" />
+                <span>Chụp & Chấm ngay</span>
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  stopCamera();
+                  fileInputRef.current?.click();
+                }}
+              >
+                <Upload size={17} aria-hidden="true" />
+                <span>Chọn ảnh</span>
+              </button>
+              <button type="button" className="btn" onClick={stopCamera}>
+                <X size={17} aria-hidden="true" />
+                <span>Đóng</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -204,4 +204,73 @@ describe('getCenterStripCropRect', () => {
     const goodRes = evaluateMasks(userCho, refCho, W, H, { normalizeBounds: true });
     expect(goodRes.passed).toBe(true);
   });
+
+  it('rejects subset/superset Hangul pairs like ㄱ vs ㅋ, ㅏ vs ㅑ, ㅇ vs ㅎ, ㅇ vs ㅁ', () => {
+    const W = 72;
+    const H = 72;
+
+    // ㄱ vs ㅋ (missing/extra middle horizontal bar)
+    const maskGiyeok = createMask(W, H);
+    fillRect(maskGiyeok, W, 14, 14, 44, 5);
+    fillRect(maskGiyeok, W, 53, 14, 5, 44);
+
+    const maskKieuk = createMask(W, H);
+    fillRect(maskKieuk, W, 14, 14, 44, 5);
+    fillRect(maskKieuk, W, 16, 34, 38, 5);
+    fillRect(maskKieuk, W, 53, 14, 5, 44);
+
+    expect(evaluateMasks(maskGiyeok, maskKieuk, W, H, { normalizeBounds: true }).passed).toBe(false);
+    expect(evaluateMasks(maskKieuk, maskGiyeok, W, H, { normalizeBounds: true }).passed).toBe(false);
+
+    // ㅏ vs ㅑ (1 tick vs 2 ticks)
+    const maskA = createMask(W, H);
+    fillRect(maskA, W, 24, 10, 5, 52);
+    fillRect(maskA, W, 29, 34, 18, 5);
+
+    const maskYa = createMask(W, H);
+    fillRect(maskYa, W, 24, 10, 5, 52);
+    fillRect(maskYa, W, 29, 22, 18, 5);
+    fillRect(maskYa, W, 29, 44, 18, 5);
+
+    expect(evaluateMasks(maskA, maskYa, W, H, { normalizeBounds: true }).passed).toBe(false);
+    expect(evaluateMasks(maskYa, maskA, W, H, { normalizeBounds: true }).passed).toBe(false);
+
+    // ㅇ vs ㅎ (circle vs circle + top hat)
+    const maskIeung = createMask(W, H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const dx = x - 36;
+        const dy = y - 42;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d >= 16 && d <= 21) maskIeung[y * W + x] = 1;
+      }
+    }
+
+    const maskHieut = new Uint8Array(maskIeung);
+    fillRect(maskHieut, W, 33, 8, 6, 7);
+    fillRect(maskHieut, W, 16, 17, 40, 5);
+
+    expect(evaluateMasks(maskIeung, maskHieut, W, H, { normalizeBounds: true }).passed).toBe(false);
+    expect(evaluateMasks(maskHieut, maskIeung, W, H, { normalizeBounds: true }).passed).toBe(false);
+
+    // ㅇ vs ㅁ (circle vs square of same outer bounds)
+    const maskCircle = createMask(W, H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const dx = x - 36;
+        const dy = y - 36;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d >= 21 && d <= 26) maskCircle[y * W + x] = 1;
+      }
+    }
+
+    const maskMiem = createMask(W, H);
+    fillRect(maskMiem, W, 12, 12, 48, 5);
+    fillRect(maskMiem, W, 12, 55, 48, 5);
+    fillRect(maskMiem, W, 12, 12, 5, 48);
+    fillRect(maskMiem, W, 55, 12, 5, 48);
+
+    expect(evaluateMasks(maskCircle, maskMiem, W, H, { normalizeBounds: true }).passed).toBe(false);
+    expect(evaluateMasks(maskMiem, maskCircle, W, H, { normalizeBounds: true }).passed).toBe(false);
+  });
 });

@@ -6,10 +6,11 @@ export interface HandwritingCheckOptions {
 
 const NORM_MAX = 72;
 const NORM_MIN = 24;
-const PASS_SCORE_THRESHOLD = 62;
-const MIN_COVERAGE_THRESHOLD = 0.50;
-const MIN_PRECISION_THRESHOLD = 0.50;
-const MIN_ZONE_SIMILARITY = 0.64;
+const PASS_SCORE_THRESHOLD = 74;
+const MIN_COVERAGE_THRESHOLD = 0.68;
+const MIN_PRECISION_THRESHOLD = 0.68;
+const MIN_ZONE_SIMILARITY = 0.72;
+const MIN_LOCAL_ZONE_MATCH = 0.35;
 
 interface BoundingBox {
   minX: number;
@@ -154,16 +155,75 @@ function dilateMask(mask: Uint8Array, width: number, height: number, radius: num
   return out;
 }
 
-function buildFeedback(passed: boolean, score: number, coverage: number, precision: number): string {
+function computeMinZoneMatch(
+  uMask: Uint8Array,
+  rMask: Uint8Array,
+  dilatedUser: Uint8Array,
+  dilatedRef: Uint8Array,
+  width: number,
+  height: number,
+  userTotal: number,
+  refTotal: number
+): { minZoneCoverage: number; minZonePrecision: number } {
+  const GRID = 3;
+  const CELLS = GRID * GRID;
+  const rCount = new Int32Array(CELLS);
+  const rHit = new Int32Array(CELLS);
+  const uCount = new Int32Array(CELLS);
+  const uHit = new Int32Array(CELLS);
+
+  for (let y = 0; y < height; y++) {
+    const zy = Math.min(GRID - 1, Math.floor((y * GRID) / height));
+    const row = y * width;
+    for (let x = 0; x < width; x++) {
+      const zx = Math.min(GRID - 1, Math.floor((x * GRID) / width));
+      const idx = row + x;
+      const zIdx = zy * GRID + zx;
+      if (rMask[idx] > 0) {
+        rCount[zIdx]++;
+        if (dilatedUser[idx] > 0) rHit[zIdx]++;
+      }
+      if (uMask[idx] > 0) {
+        uCount[zIdx]++;
+        if (dilatedRef[idx] > 0) uHit[zIdx]++;
+      }
+    }
+  }
+
+  let minZoneCoverage = 1;
+  let minZonePrecision = 1;
+  const minRefCell = refTotal * 0.04;
+  const minUserCell = userTotal * 0.04;
+
+  for (let i = 0; i < CELLS; i++) {
+    if (rCount[i] >= minRefCell) {
+      minZoneCoverage = Math.min(minZoneCoverage, rHit[i] / rCount[i]);
+    }
+    if (uCount[i] >= minUserCell) {
+      minZonePrecision = Math.min(minZonePrecision, uHit[i] / uCount[i]);
+    }
+  }
+
+  return { minZoneCoverage, minZonePrecision };
+}
+
+function buildFeedback(
+  passed: boolean,
+  score: number,
+  coverage: number,
+  precision: number,
+  minZoneCoverage: number,
+  minZonePrecision: number
+): string {
   if (passed) {
     return score >= 85
       ? 'Xuất sắc! Nét chữ rất chuẩn và cân đối.'
       : 'Tốt! Bạn đã viết đúng hình dạng chữ.';
   }
-  if (precision < MIN_PRECISION_THRESHOLD && coverage >= MIN_COVERAGE_THRESHOLD) {
-    return 'Có quá nhiều nét thừa ngoài mẫu. Hãy viết gọn hơn nhé!';
+  if (precision < MIN_PRECISION_THRESHOLD || minZonePrecision < MIN_LOCAL_ZONE_MATCH) {
+    return 'Có nét thừa hoặc sai vị trí so với mẫu. Hãy viết gọn và đúng nét hơn!';
   }
-  if (coverage < MIN_COVERAGE_THRESHOLD) {
+  if (coverage < MIN_COVERAGE_THRESHOLD || minZoneCoverage < MIN_LOCAL_ZONE_MATCH) {
     return 'Còn thiếu nét so với chữ mẫu. Hãy viết đủ nét hơn nhé!';
   }
   return 'Gần đúng rồi! Hãy chỉnh lại tỉ lệ và vị trí nét chữ.';
@@ -224,7 +284,7 @@ export function evaluateMasks(
     const uAspect = uBw / uBh;
     const rAspect = rBw / rBh;
     const aspectRatio = Math.min(uAspect, rAspect) / Math.max(uAspect, rAspect);
-    aspectPenalty = aspectRatio < 0.45 ? aspectRatio / 0.45 : 1;
+    aspectPenalty = aspectRatio < 0.62 ? aspectRatio / 0.62 : 1;
 
     if (rAspect >= 1) {
       evalW = NORM_MAX;
@@ -238,7 +298,7 @@ export function evaluateMasks(
     rMask = resampleMaskToBox(refMask, width, refBox, evalW, evalH);
   }
 
-  const radius = Math.max(2, Math.round(Math.min(evalW, evalH) * 0.06));
+  const radius = Math.max(1, Math.round(Math.min(evalW, evalH) * 0.03));
   const dilatedUser = dilateMask(uMask, evalW, evalH, radius);
   const dilatedRef = dilateMask(rMask, evalW, evalH, radius);
 
@@ -263,21 +323,35 @@ export function evaluateMasks(
   const precision = userTotal > 0 ? userMatched / userTotal : 0;
   const f1 = coverage + precision > 0 ? (2 * coverage * precision) / (coverage + precision) : 0;
   const zoneSim = computeZoneSimilarity(uMask, rMask, evalW, evalH);
-  const combined = (f1 * 0.6 + zoneSim * 0.4) * aspectPenalty;
+  const { minZoneCoverage, minZonePrecision } = computeMinZoneMatch(
+    uMask,
+    rMask,
+    dilatedUser,
+    dilatedRef,
+    evalW,
+    evalH,
+    userTotal,
+    refTotal
+  );
+  const minLocal = Math.min(minZoneCoverage, minZonePrecision);
+  const localPenalty = minLocal < MIN_LOCAL_ZONE_MATCH ? 0.65 + 0.35 * (minLocal / MIN_LOCAL_ZONE_MATCH) : 1;
+  const combined = (f1 * 0.6 + zoneSim * 0.4) * aspectPenalty * localPenalty;
   const score = Math.round(combined * 100);
 
   const passed =
     score >= PASS_SCORE_THRESHOLD &&
     coverage >= MIN_COVERAGE_THRESHOLD &&
     precision >= MIN_PRECISION_THRESHOLD &&
-    zoneSim >= MIN_ZONE_SIMILARITY;
+    zoneSim >= MIN_ZONE_SIMILARITY &&
+    minZoneCoverage >= MIN_LOCAL_ZONE_MATCH &&
+    minZonePrecision >= MIN_LOCAL_ZONE_MATCH;
 
   return {
     score,
     passed,
     coverage,
     precision,
-    feedback: buildFeedback(passed, score, coverage, precision),
+    feedback: buildFeedback(passed, score, coverage, precision, minZoneCoverage, minZonePrecision),
   };
 }
 
