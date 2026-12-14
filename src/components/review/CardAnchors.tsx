@@ -3,6 +3,7 @@ import { Check, Layers, StickyNote, Volume2 } from 'lucide-react';
 import { getWordParts } from '../../data/wordParts';
 import type { ReviewCard } from '../../types/learning';
 import { speakKorean } from '../../utils/speech';
+import { HighlightedExample } from '../HighlightedExample';
 
 export interface CardAnchorsProps {
   card: ReviewCard;
@@ -27,9 +28,9 @@ export function CardAnchors({
 
   useEffect(() => {
     if (autoSpeak) {
-      speakKorean(card.targetKorean);
+      speakKorean(card.targetKorean, { example: card.example });
     }
-  }, [card.id, card.targetKorean, autoSpeak]);
+  }, [card.id, card.targetKorean, card.example, autoSpeak]);
 
   const wordParts = getWordParts(card.id);
 
@@ -82,7 +83,7 @@ export function CardAnchors({
           <button
             type="button"
             className="btn"
-            onClick={() => speakKorean(card.targetKorean)}
+            onClick={() => speakKorean(card.targetKorean, { example: card.example })}
           >
             <Volume2 size={16} aria-hidden="true" />
             <span>Nghe</span>
@@ -90,13 +91,30 @@ export function CardAnchors({
           <button
             type="button"
             className="btn"
-            onClick={() => speakKorean(card.targetKorean, { rate: 0.6 })}
+            onClick={() => speakKorean(card.targetKorean, { rate: 0.6, example: card.example })}
             title="Nghe chậm (0.6x)"
           >
             <span>Chậm</span>
           </button>
         </div>
       </div>
+
+      {card.example && (
+        <div
+          style={{
+            paddingTop: 8,
+            borderTop: '1px solid var(--color-border)',
+          }}
+        >
+          <HighlightedExample
+            sentence={card.example}
+            focusWord={card.targetKorean}
+            meaning={card.exampleMeaning}
+            sentenceFontSize="0.98rem"
+            meaningFontSize="0.85rem"
+          />
+        </div>
+      )}
 
       {wordParts && (
         <div

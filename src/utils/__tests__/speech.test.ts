@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  formatWordWithExampleForSpeech,
   isSpeechRecognitionSupported,
   listenKorean,
   matchesKoreanSpeech,
@@ -40,6 +41,15 @@ describe('scoreKoreanSpeech', () => {
     expect(normalizeTextForSpeech('ㄱ')).toBe('기역, 가');
     expect(normalizeTextForSpeech('ㅏ')).toBe('아');
     expect(normalizeTextForSpeech(' 안녕하세요 ')).toBe('안녕하세요');
+  });
+
+  it('speaks focus word before example sentence so the target word stands out', () => {
+    expect(formatWordWithExampleForSpeech('안녕하세요', '안녕하세요, 만나서 반갑습니다.')).toBe(
+      '안녕하세요. 안녕하세요, 만나서 반갑습니다.'
+    );
+    expect(formatWordWithExampleForSpeech('ㄱ', '가방')).toBe('기역, 가. 가방');
+    expect(formatWordWithExampleForSpeech('네', '네')).toBe('네');
+    expect(formatWordWithExampleForSpeech('감사합니다', '   ')).toBe('감사합니다');
   });
 });
 

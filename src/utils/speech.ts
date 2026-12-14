@@ -95,6 +95,15 @@ export function normalizeTextForSpeech(text: string): string {
   return JAMO_SPEECH_MAP[trimmed] ?? trimmed;
 }
 
+export function formatWordWithExampleForSpeech(word: string, example?: string): string {
+  const spokenWord = normalizeTextForSpeech(word);
+  const trimmedExample = example?.trim();
+  if (!trimmedExample || trimmedExample === word.trim()) {
+    return spokenWord;
+  }
+  return `${spokenWord}. ${trimmedExample}`;
+}
+
 function playKoreanAudioFallback(text: string, rate = 0.92, onFail?: () => void): void {
   if (typeof Audio === 'undefined') {
     onFail?.();
@@ -188,12 +197,15 @@ function speakViaSynthesis(spokenText: string, rate = 0.85): void {
  * Pronounces Korean text clearly via Web Speech API (`ko-KR`) synchronously
  * inside the user gesture (required by iOS Safari), expanding lone Hangul Jamo.
  */
-export function speakKorean(text: string, options?: { rate?: number }): void {
+export function speakKorean(
+  text: string,
+  options?: { rate?: number; example?: string }
+): void {
   const trimmed = text.trim();
   if (!trimmed || typeof window === 'undefined') return;
 
   const rate = options?.rate ?? 0.85;
-  const spokenText = normalizeTextForSpeech(trimmed);
+  const spokenText = formatWordWithExampleForSpeech(trimmed, options?.example);
   speakViaSynthesis(spokenText, rate);
 }
 

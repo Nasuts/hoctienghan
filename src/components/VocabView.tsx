@@ -17,6 +17,7 @@ import { TOPIC_LEVEL_MAP, VOCAB_ITEMS, VOCAB_TOPICS } from '../data/vocab';
 import type { TopikLevel } from '../types/learning';
 import { speakKorean } from '../utils/speech';
 import { GrammarView } from './GrammarView';
+import { HighlightedExample } from './HighlightedExample';
 import { SpeakingView } from './SpeakingView';
 
 const TODAY_TOPIC_STORAGE_KEY = 'hangul_studio_today_topic_v1';
@@ -271,15 +272,14 @@ export function VocabView({
                   {current.meaning}
                 </span>
                 {current.example && (
-                  <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <span className="kr-text" style={{ fontSize: '1.15rem', fontWeight: 600 }}>
-                      {current.example}
-                    </span>
-                    {current.exampleMeaning && (
-                      <span style={{ fontSize: '0.92rem', color: 'var(--color-text-muted)' }}>
-                        {current.exampleMeaning}
-                      </span>
-                    )}
+                  <div style={{ marginTop: 6 }}>
+                    <HighlightedExample
+                      sentence={current.example}
+                      focusWord={current.korean}
+                      meaning={current.exampleMeaning}
+                      sentenceFontSize="1.15rem"
+                      meaningFontSize="0.92rem"
+                    />
                   </div>
                 )}
               </>
@@ -326,7 +326,7 @@ export function VocabView({
               <button
                 type="button"
                 className="btn"
-                onClick={() => speakKorean(current.korean)}
+                onClick={() => speakKorean(current.korean, { example: current.example })}
                 aria-label={`Nghe phát âm ${current.korean}`}
               >
                 <Volume2 size={18} aria-hidden="true" />
@@ -335,7 +335,7 @@ export function VocabView({
               <button
                 type="button"
                 className="btn"
-                onClick={() => speakKorean(current.korean, { rate: 0.6 })}
+                onClick={() => speakKorean(current.korean, { rate: 0.6, example: current.example })}
                 aria-label={`Nghe chậm ${current.korean}`}
                 title="Nghe chậm (0.6x)"
               >
