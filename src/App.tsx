@@ -61,24 +61,18 @@ export default function App() {
       <header className="app-header">
         <div className="app-header-top">
           <div className="app-brand">
-            <span
-              className="kr-text"
+            <img
+              src="./icon.svg"
+              alt=""
+              width={36}
+              height={36}
               aria-hidden="true"
               style={{
-                width: 34,
-                height: 34,
                 borderRadius: 'var(--radius-sm)',
-                background: 'var(--color-primary)',
-                color: '#FFFFFF',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.1rem',
-                fontWeight: 700,
+                boxShadow: '0 3px 10px rgba(79, 70, 229, 0.3)',
+                flexShrink: 0,
               }}
-            >
-              한
-            </span>
+            />
             <span>Hangul Studio</span>
           </div>
 
