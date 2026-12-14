@@ -239,9 +239,16 @@ export function VocabView({
             </div>
           </div>
 
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => setIsFlipped((prev) => !prev)}
+            onKeyDown={(e) => {
+              if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                setIsFlipped((prev) => !prev);
+              }
+            }}
             aria-pressed={isFlipped}
             aria-label={isFlipped ? 'Lật về mặt tiếng Hàn' : 'Lật xem nghĩa tiếng Việt'}
             style={{
@@ -298,7 +305,7 @@ export function VocabView({
               <RotateCw size={14} aria-hidden="true" />
               <span>{isFlipped ? 'Nhấn để xem tiếng Hàn' : 'Nhấn để xem nghĩa tiếng Việt'}</span>
             </span>
-          </button>
+          </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -323,24 +330,31 @@ export function VocabView({
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => speakKorean(current.korean, { example: current.example })}
-                aria-label={`Nghe phát âm ${current.korean}`}
-              >
-                <Volume2 size={18} aria-hidden="true" />
-                <span>Nghe</span>
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => speakKorean(current.korean, { rate: 0.6, example: current.example })}
-                aria-label={`Nghe chậm ${current.korean}`}
-                title="Nghe chậm (0.6x)"
-              >
-                <span>Nghe chậm</span>
-              </button>
+              {(() => {
+                const spokenText = isFlipped && current.example ? current.example : current.korean;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => speakKorean(spokenText)}
+                      aria-label={`Nghe phát âm ${spokenText}`}
+                    >
+                      <Volume2 size={18} aria-hidden="true" />
+                      <span>Nghe</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => speakKorean(spokenText, { rate: 0.6 })}
+                      aria-label={`Nghe chậm ${spokenText}`}
+                      title="Nghe chậm (0.6x)"
+                    >
+                      <span>Nghe chậm</span>
+                    </button>
+                  </>
+                );
+              })()}
 
               <button
                 type="button"
