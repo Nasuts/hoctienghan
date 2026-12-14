@@ -1,4 +1,9 @@
 import type { TopikLevel, VocabItem } from '../types/learning';
+import { PACK_1_ITEMS } from './vocabPacks/pack1';
+import { PACK_2_ITEMS } from './vocabPacks/pack2';
+import { PACK_3_ITEMS } from './vocabPacks/pack3';
+import { PACK_4_ITEMS } from './vocabPacks/pack4';
+import { PACK_5_ITEMS } from './vocabPacks/pack5';
 
 export const TOPIC_LEVEL_MAP: Record<string, TopikLevel> = {
   'Chào hỏi': 1,
@@ -22,6 +27,10 @@ export const TOPIC_LEVEL_MAP: Record<string, TopikLevel> = {
   'Xã hội & Kinh tế': 4,
   'Học thuật & Nghiên cứu': 5,
   'Chuyên sâu & Biện luận': 6,
+  'Thiên nhiên & Động vật': 1,
+  'Quần áo & Ngoại hình': 2,
+  'Công nghệ & Mạng xã hội': 3,
+  'Văn hóa & Lễ hội Hàn Quốc': 4,
 };
 
 export const VOCAB_TOPICS: string[] = Object.keys(TOPIC_LEVEL_MAP);
@@ -2034,7 +2043,16 @@ const RAW_VOCAB_ITEMS: RawVocabItem[] = [
   },
 ];
 
-export const VOCAB_ITEMS: VocabItem[] = RAW_VOCAB_ITEMS.map((item) => ({
+export const VOCAB_ITEMS: VocabItem[] = (
+  [
+    ...RAW_VOCAB_ITEMS,
+    ...PACK_1_ITEMS,
+    ...PACK_2_ITEMS,
+    ...PACK_3_ITEMS,
+    ...PACK_4_ITEMS,
+    ...PACK_5_ITEMS,
+  ] as RawVocabItem[]
+).map((item) => ({
   ...item,
   level: item.level ?? TOPIC_LEVEL_MAP[item.topic] ?? 1,
 }));

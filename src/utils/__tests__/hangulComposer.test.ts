@@ -79,9 +79,9 @@ describe('hangul dataset', () => {
 });
 
 describe('vocabulary dataset', () => {
-  it('contains 21 TOPIK 1-6 topics and at least 196 unique vocabulary items', () => {
-    expect(VOCAB_TOPICS).toHaveLength(21);
-    expect(VOCAB_ITEMS.length).toBeGreaterThanOrEqual(196);
+  it('contains 25 TOPIK 1-6 topics and at least 2500 unique vocabulary items', () => {
+    expect(VOCAB_TOPICS).toHaveLength(25);
+    expect(VOCAB_ITEMS.length).toBeGreaterThanOrEqual(2500);
 
     const ids = new Set(VOCAB_ITEMS.map((v) => v.id));
     expect(ids.size).toBe(VOCAB_ITEMS.length);
