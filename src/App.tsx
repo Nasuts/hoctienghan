@@ -43,6 +43,7 @@ export default function App() {
     addCustomWord,
     updateDeckItem,
     removeFromDeck,
+    removeBatchFromDeck,
     markReviewMastered,
     recordReviewOutcome,
     setCardNote,
@@ -190,6 +191,7 @@ export default function App() {
             onAddCustomWord={addCustomWord}
             onUpdateDeckItem={updateDeckItem}
             onRemoveFromDeck={removeFromDeck}
+            onRemoveBatchFromDeck={removeBatchFromDeck}
             onExportBackup={exportProgressJson}
             onImportBackup={importProgressJson}
             onGoToLearn={() => setActiveTab('alphabet')}

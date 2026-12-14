@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Check, Layers, StickyNote, Volume2 } from 'lucide-react';
+import { Check, ExternalLink, Layers, StickyNote, Volume2 } from 'lucide-react';
 import { getWordParts } from '../../data/wordParts';
 import type { ReviewCard } from '../../types/learning';
+import { getNaverDictUrl } from '../../utils/naverDict';
 import { speakKorean } from '../../utils/speech';
 import { HighlightedExample } from '../HighlightedExample';
 
@@ -96,6 +97,16 @@ export function CardAnchors({
           >
             <span>Chậm</span>
           </button>
+          <a
+            href={getNaverDictUrl(card.targetKorean)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn"
+            title="Tra trên Naver Dictionary"
+          >
+            <ExternalLink size={14} aria-hidden="true" />
+            <span>Naver</span>
+          </a>
         </div>
       </div>
 

@@ -5,20 +5,25 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
+  FileCheck2,
   GraduationCap,
   Mic,
   PenLine,
   PlusCircle,
   RotateCw,
+  Search,
   Volume2,
 } from 'lucide-react';
 import { GRAMMAR_POINTS } from '../data/grammar';
 import { TOPIC_LEVEL_MAP, VOCAB_ITEMS, VOCAB_TOPICS } from '../data/vocab';
 import type { TopikLevel } from '../types/learning';
+import { getNaverDictUrl } from '../utils/naverDict';
 import { speakKorean } from '../utils/speech';
 import { GrammarView } from './GrammarView';
 import { HighlightedExample } from './HighlightedExample';
 import { SpeakingView } from './SpeakingView';
+import { TopikMockExamView } from './TopikMockExamView';
 
 const TODAY_TOPIC_STORAGE_KEY = 'hangul_studio_today_topic_v1';
 
@@ -48,7 +53,8 @@ export function VocabView({
   onAddBatchLearned,
   onGoToWrite,
 }: VocabViewProps) {
-  const [subTab, setSubTab] = useState<'vocab' | 'grammar' | 'speaking'>('vocab');
+  const [subTab, setSubTab] = useState<'vocab' | 'grammar' | 'speaking' | 'mock'>('vocab');
+  const [dictQuery, setDictQuery] = useState('');
   const [todayTopic, setTodayTopic] = useState<string>(() => loadTodayTopic());
   const [topicFilter, setTopicFilter] = useState<string>(() => loadTodayTopic());
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -150,12 +156,60 @@ export function VocabView({
           <Mic size={17} aria-hidden="true" />
           <span>Luyện nói</span>
         </button>
+        <button
+          type="button"
+          className={`btn btn-pill ${subTab === 'mock' ? 'is-active' : ''}`}
+          aria-pressed={subTab === 'mock'}
+          onClick={() => setSubTab('mock')}
+        >
+          <FileCheck2 size={17} aria-hidden="true" />
+          <span>Thi thử TOPIK</span>
+        </button>
       </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          window.open(getNaverDictUrl(dictQuery), '_blank', 'noopener,noreferrer');
+        }}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 0 }}>
+          <input
+            type="text"
+            value={dictQuery}
+            onChange={(e) => setDictQuery(e.target.value)}
+            placeholder="Tra từ điển Naver Hàn–Việt (nhập từ Hàn hoặc Việt)..."
+            aria-label="Tra từ điển Naver Hàn–Việt"
+            style={{
+              width: '100%',
+              padding: '8px 12px',
+              borderRadius: 'var(--radius-sm)',
+              border: '1px solid var(--color-border-strong)',
+              background: 'var(--color-surface)',
+              fontSize: '0.88rem',
+              minHeight: 40,
+            }}
+          />
+        </div>
+        <button type="submit" className="btn" style={{ minHeight: 40, padding: '6px 12px', fontSize: '0.85rem' }}>
+          <Search size={15} aria-hidden="true" />
+          <span>{dictQuery.trim() ? 'Tra Naver' : 'Mở Naver Dict'}</span>
+          <ExternalLink size={13} aria-hidden="true" />
+        </button>
+      </form>
 
       {subTab === 'grammar' ? (
         <GrammarView targetTopik={targetTopik} />
       ) : subTab === 'speaking' ? (
         <SpeakingView targetTopik={targetTopik} />
+      ) : subTab === 'mock' ? (
+        <TopikMockExamView targetTopik={targetTopik} />
       ) : (
         <>
           <div
@@ -378,6 +432,17 @@ export function VocabView({
                 <PenLine size={18} aria-hidden="true" />
                 <span>Tập viết từ này</span>
               </button>
+
+              <a
+                href={getNaverDictUrl(current.korean)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn"
+                aria-label={`Tra ${current.korean} trên Naver Dictionary`}
+              >
+                <ExternalLink size={16} aria-hidden="true" />
+                <span>Tra Naver</span>
+              </a>
             </div>
           </div>
         </div>

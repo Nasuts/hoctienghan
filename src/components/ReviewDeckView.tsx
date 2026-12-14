@@ -40,6 +40,7 @@ export interface ReviewDeckViewProps {
   onAddCustomWord: (input: ReviewItemPatch) => void;
   onUpdateDeckItem: (id: string, patch: ReviewItemPatch) => void;
   onRemoveFromDeck: (id: string) => void;
+  onRemoveBatchFromDeck?: (ids: string[]) => void;
   onExportBackup: () => string;
   onImportBackup: (rawJson: string) => { ok: boolean; message: string };
   onGoToLearn: () => void;
@@ -68,17 +69,20 @@ export function ReviewDeckView({
   onAddCustomWord,
   onUpdateDeckItem,
   onRemoveFromDeck,
+  onRemoveBatchFromDeck,
   onExportBackup,
   onImportBackup,
   onGoToLearn,
 }: ReviewDeckViewProps) {
   const [mode, setMode] = useState<ReviewMode>('overview');
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
+  const [sessionLimit, setSessionLimit] = useState<number>(12);
   const [sessionType, setSessionType] = useState<SessionType>('standard');
 
   // Active session state
   const [questions, setQuestions] = useState<ReviewQuestion[]>([]);
   const [sessionCards, setSessionCards] = useState<ReviewCard[]>([]);
+  const [selectedToRemove, setSelectedToRemove] = useState<Set<string>>(() => new Set());
   const [sessionIndex, setSessionIndex] = useState(0);
   const [hintLevel, setHintLevel] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
@@ -154,16 +158,18 @@ export function ReviewDeckView({
 
   const startSession = (type: SessionType) => {
     if (reviewDeck.length === 0) return;
+    const effectiveLimit = sessionLimit === 0 ? filteredDeckCount : sessionLimit;
     const chosenCards = selectSessionCards(reviewDeck, srsSchedule, {
       mode: type,
       topic: activeTopic,
-      limit: 12,
+      limit: effectiveLimit,
     });
     if (chosenCards.length === 0) return;
 
     const builtQuestions = assignSessionQuestions(chosenCards, reviewDeck, type);
     setSessionType(type);
     setSessionCards(chosenCards);
+    setSelectedToRemove(new Set(chosenCards.map((c) => c.id)));
     setQuestions(builtQuestions);
     setSessionIndex(0);
     setHintLevel(0);
@@ -485,6 +491,28 @@ export function ReviewDeckView({
     const entries = Object.values(outcomesById);
     const cleanCount = entries.filter((o) => o === 'clean').length;
     const needsWorkCount = entries.filter((o) => o !== 'clean').length;
+    const removeIds = sessionCards.filter((c) => selectedToRemove.has(c.id)).map((c) => c.id);
+
+    const toggleRemoveId = (id: string) => {
+      setSelectedToRemove((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    };
+
+    const handleRemoveSelected = () => {
+      if (removeIds.length === 0) return;
+      if (onRemoveBatchFromDeck) {
+        onRemoveBatchFromDeck(removeIds);
+      } else {
+        for (const id of removeIds) {
+          onRemoveFromDeck(id);
+        }
+      }
+      setMode('overview');
+    };
 
     return (
       <section aria-label="Hoàn thành phiên ôn tập">
@@ -512,13 +540,94 @@ export function ReviewDeckView({
               <span className="badge badge-hint">Sẽ ôn lại sớm: {needsWorkCount} từ</span>
             )}
           </div>
+
+          {sessionCards.length > 0 && (
+            <div
+              style={{
+                width: '100%',
+                textAlign: 'left',
+                padding: '12px',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--color-surface-subtle)',
+                border: '1px solid var(--color-border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <strong style={{ fontSize: '0.92rem' }}>
+                  Chọn từ muốn xóa khỏi kho ôn ({removeIds.length}/{sessionCards.length}):
+                </strong>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.78rem' }}
+                    onClick={() => setSelectedToRemove(new Set(sessionCards.map((c) => c.id)))}
+                  >
+                    Chọn tất cả
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.78rem' }}
+                    onClick={() => setSelectedToRemove(new Set())}
+                  >
+                    Bỏ chọn
+                  </button>
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {sessionCards.map((card) => {
+                  const checked = selectedToRemove.has(card.id);
+                  return (
+                    <label
+                      key={card.id}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '6px 10px',
+                        borderRadius: 'var(--radius-sm)',
+                        border: `1px solid ${checked ? 'var(--color-danger-text)' : 'var(--color-border-strong)'}`,
+                        background: checked ? 'var(--color-danger-soft)' : 'var(--color-surface)',
+                        cursor: 'pointer',
+                        fontSize: '0.86rem',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleRemoveId(card.id)}
+                      />
+                      <span className="kr-text" style={{ fontWeight: 700 }}>{card.targetKorean}</span>
+                      <span style={{ color: 'var(--color-text-muted)' }}>({card.promptVi})</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+            {removeIds.length > 0 && (
+              <button
+                type="button"
+                className="btn"
+                style={{ color: 'var(--color-danger-text)', borderColor: 'var(--color-danger-text)' }}
+                onClick={handleRemoveSelected}
+              >
+                <Trash2 size={17} aria-hidden="true" />
+                <span>Xóa {removeIds.length} từ khỏi kho ôn</span>
+              </button>
+            )}
             <button type="button" className="btn btn-primary" onClick={() => startSession(sessionType)}>
               <Zap size={18} aria-hidden="true" />
-              <span>Ôn tiếp lượt mới</span>
+              <span>Giữ lại &amp; ôn lượt mới</span>
             </button>
             <button type="button" className="btn" onClick={() => setMode('overview')}>
-              <span>Về kho ôn tập</span>
+              <span>Giữ lại &amp; về kho</span>
             </button>
           </div>
         </div>
@@ -618,7 +727,8 @@ export function ReviewDeckView({
   }
 
   // MODE: OVERVIEW
-  const standardBatchSize = Math.min(12, filteredDeckCount);
+  const standardBatchSize =
+    sessionLimit === 0 ? filteredDeckCount : Math.min(sessionLimit, filteredDeckCount);
 
   return (
     <section aria-label="Ôn tập chủ động" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -649,31 +759,61 @@ export function ReviewDeckView({
             : 'Hãy đánh dấu "Thêm vào kho ôn" ở Bảng chữ cái / Từ vựng, tự thêm từ mới hoặc dùng nhanh 5 từ cơ bản để bắt đầu.'}
         </p>
 
-        {reviewDeck.length > 0 && topics.length > 1 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <label htmlFor="review-topic-select" style={{ fontSize: '0.88rem', fontWeight: 700 }}>
-              Chủ đề:
-            </label>
-            <select
-              id="review-topic-select"
-              value={activeTopic}
-              onChange={(e) => setSelectedTopic(e.target.value)}
-              style={{
-                padding: '8px 12px',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--color-border-strong)',
-                background: 'var(--color-surface)',
-                fontWeight: 600,
-                minHeight: 42,
-              }}
-            >
-              <option value="all">Tất cả chủ đề ({reviewDeck.length})</option>
-              {topics.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+        {reviewDeck.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            {topics.length > 1 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <label htmlFor="review-topic-select" style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+                  Chủ đề:
+                </label>
+                <select
+                  id="review-topic-select"
+                  value={activeTopic}
+                  onChange={(e) => setSelectedTopic(e.target.value)}
+                  style={{
+                    padding: '8px 12px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--color-border-strong)',
+                    background: 'var(--color-surface)',
+                    fontWeight: 600,
+                    minHeight: 42,
+                  }}
+                >
+                  <option value="all">Tất cả chủ đề ({reviewDeck.length})</option>
+                  {topics.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <label htmlFor="review-limit-select" style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+                Số từ mỗi lượt:
+              </label>
+              <select
+                id="review-limit-select"
+                value={sessionLimit}
+                onChange={(e) => setSessionLimit(Number(e.target.value))}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--color-border-strong)',
+                  background: 'var(--color-surface)',
+                  fontWeight: 600,
+                  minHeight: 42,
+                }}
+              >
+                {[5, 10, 12, 20, 30].map((n) => (
+                  <option key={n} value={n}>
+                    {n} từ
+                  </option>
+                ))}
+                <option value={0}>Tất cả ({filteredDeckCount} từ)</option>
+              </select>
+            </div>
           </div>
         )}
 

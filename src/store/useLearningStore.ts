@@ -373,6 +373,30 @@ export function useLearningStore() {
     });
   }, []);
 
+  const removeBatchFromDeck = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    const idSet = new Set(ids);
+    setProgress((prev) => {
+      const overrides = { ...prev.overrides };
+      const srsSchedule = { ...(prev.srsSchedule ?? {}) };
+      const notes = { ...(prev.notes ?? {}) };
+      for (const id of idSet) {
+        delete overrides[id];
+        delete srsSchedule[id];
+        delete notes[id];
+      }
+      return {
+        ...prev,
+        learnedIds: prev.learnedIds.filter((item) => !idSet.has(item)),
+        masteredReviewIds: prev.masteredReviewIds.filter((item) => !idSet.has(item)),
+        customWords: prev.customWords.filter((item) => !idSet.has(item.id)),
+        overrides,
+        srsSchedule,
+        notes,
+      };
+    });
+  }, []);
+
   const addStarterPack = useCallback(() => {
     setProgress((prev) => ({
       ...prev,
@@ -485,6 +509,7 @@ export function useLearningStore() {
     addCustomWord,
     updateDeckItem,
     removeFromDeck,
+    removeBatchFromDeck,
     addStarterPack,
     addBatchLearned,
     markReviewMastered,

@@ -1,6 +1,7 @@
 import type { GrammarPoint } from '../types/learning';
+import { GRAMMAR_EXTRA_POINTS } from './grammarExtra';
 
-export const GRAMMAR_POINTS: GrammarPoint[] = [
+const BASE_GRAMMAR_POINTS: GrammarPoint[] = [
   // ================= TOPIK 1 (Sơ cấp 1) =================
   {
     id: 'grammar-imnida',
@@ -365,7 +366,7 @@ export const GRAMMAR_POINTS: GrammarPoint[] = [
     ],
   },
   {
-    id: 'grammar-buteo-kkaji',
+    id: 'grammar-buteo-kkaji-time',
     pattern: 'N + 부터 ~ N + 까지',
     title: 'Từ ... đến ... (Thời gian)',
     level: 2,
@@ -712,4 +713,615 @@ export const GRAMMAR_POINTS: GrammarPoint[] = [
       },
     ],
   },
+  // ================= BỔ SUNG TOPIK 1 =================
+  {
+    id: 'grammar-do',
+    pattern: 'N + 도',
+    title: 'Cũng ...',
+    level: 1,
+    meaning: 'Biểu thị sự bổ sung, tương đồng ("cũng"). Thay thế cho 은/는, 이/가, 을/를.',
+    usage: 'Gắn trực tiếp sau danh từ, không phân biệt patchim.',
+    examples: [
+      {
+        korean: '저도 한국어를 공부해요.',
+        romanization: 'jeodo hangugeoreul gongbuhaeyo',
+        meaning: 'Tôi cũng học tiếng Hàn.',
+      },
+      {
+        korean: '사과도 사고 바나나도 샀어요.',
+        romanization: 'sagwado sago bananado sasseoyo',
+        meaning: 'Tôi đã mua cả táo và chuối.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-man',
+    pattern: 'N + 만',
+    title: 'Chỉ ...',
+    level: 1,
+    meaning: 'Biểu thị giới hạn duy nhất ("chỉ", "mỗi").',
+    usage: 'Gắn trực tiếp sau danh từ.',
+    examples: [
+      {
+        korean: '오늘만 일하고 내일은 쉬어요.',
+        romanization: 'oneulman ilhago naeireun swieoyo',
+        meaning: 'Chỉ làm việc hôm nay thôi, ngày mai nghỉ.',
+      },
+      {
+        korean: '물만 마시고 싶어요.',
+        romanization: 'mulman masigo sipeoyo',
+        meaning: 'Tôi chỉ muốn uống nước thôi.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-euro',
+    pattern: 'N + (으)로',
+    title: 'Bằng (phương tiện) / Về phía (hướng)',
+    level: 1,
+    meaning: 'Chỉ phương tiện, công cụ, nguyên liệu hoặc phương hướng di chuyển.',
+    usage: 'Không patchim hoặc patchim ㄹ + 로; có patchim khác + 으로.',
+    examples: [
+      {
+        korean: '지하철로 회사에 가요.',
+        romanization: 'jihacheollo hoesae gayo',
+        meaning: 'Tôi đi đến công ty bằng tàu điện ngầm.',
+      },
+      {
+        korean: '오른쪽으로 가세요.',
+        romanization: 'oreunjjogeuro gaseyo',
+        meaning: 'Hãy đi về phía bên phải.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-ji-anta',
+    pattern: 'V/A + 지 않다',
+    title: 'Không ... (phủ định dài)',
+    level: 1,
+    meaning: 'Phủ định hành động hoặc trạng thái một cách trung tính, trang trọng hơn 안.',
+    usage: 'Gắn trực tiếp sau gốc động từ/tính từ: 먹지 않아요, 예쁘지 않아요.',
+    examples: [
+      {
+        korean: '오늘은 춥지 않아요.',
+        romanization: 'oneureun chupji anayo',
+        meaning: 'Hôm nay trời không lạnh.',
+      },
+      {
+        korean: '저는 커피를 마시지 않아요.',
+        romanization: 'jeoneun keopireul masiji anayo',
+        meaning: 'Tôi không uống cà phê.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-buteo-kkaji-time',
+    pattern: 'N + 부터 ~ N + 까지',
+    title: 'Từ ... đến ... (thời gian / thứ tự)',
+    level: 1,
+    meaning: 'Chỉ điểm bắt đầu và kết thúc của thời gian hoặc thứ tự.',
+    usage: '부터 chỉ điểm bắt đầu (thời gian), 까지 chỉ điểm kết thúc.',
+    examples: [
+      {
+        korean: '아홉 시부터 여섯 시까지 일해요.',
+        romanization: 'ahop sibuteo yeoseot sikkaji ilhaeyo',
+        meaning: 'Tôi làm việc từ 9 giờ đến 6 giờ.',
+      },
+      {
+        korean: '월요일부터 금요일까지 학교에 가요.',
+        romanization: 'woryoilbuteo geumyoilkkaji hakgyoe gayo',
+        meaning: 'Tôi đi học từ thứ Hai đến thứ Sáu.',
+      },
+    ],
+  },
+  // ================= BỔ SUNG TOPIK 2 =================
+  {
+    id: 'grammar-eul-su-itda',
+    pattern: 'V + (으)ㄹ 수 있다 / 없다',
+    title: 'Có thể / Không thể làm gì',
+    level: 2,
+    meaning: 'Diễn tả khả năng hoặc điều kiện thực hiện hành động.',
+    usage: 'Có patchim + 을 수 있다/없다; không patchim hoặc ㄹ + ㄹ 수 있다/없다.',
+    examples: [
+      {
+        korean: '한국어를 읽을 수 있어요.',
+        romanization: 'hangugeoreul ilgeul su isseoyo',
+        meaning: 'Tôi có thể đọc được tiếng Hàn.',
+      },
+      {
+        korean: '내일은 바빠서 갈 수 없어요.',
+        romanization: 'naeireun bappaseo gal su eopseoyo',
+        meaning: 'Ngày mai bận nên tôi không thể đi được.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-eoya-hada',
+    pattern: 'V/A + 아/어야 하다',
+    title: 'Phải ...',
+    level: 2,
+    meaning: 'Diễn tả nghĩa vụ hoặc sự cần thiết phải làm việc gì.',
+    usage: 'Gốc có ㅏ/ㅗ + 아야 하다; khác + 어야 하다; 하다 → 해야 하다.',
+    examples: [
+      {
+        korean: '내일 일찍 일어나야 해요.',
+        romanization: 'naeil iljjik ireonaya haeyo',
+        meaning: 'Ngày mai tôi phải dậy sớm.',
+      },
+      {
+        korean: '시험 전에 열심히 공부해야 해요.',
+        romanization: 'siheom jeone yeolsimhi gongbuhaeya haeyo',
+        meaning: 'Trước kỳ thi phải học hành chăm chỉ.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-geona',
+    pattern: 'V/A + 거나',
+    title: 'Hoặc là ...',
+    level: 2,
+    meaning: 'Liệt kê hai hay nhiều lựa chọn hành động/trạng thái.',
+    usage: 'Gắn trực tiếp sau gốc động từ/tính từ.',
+    examples: [
+      {
+        korean: '주말에 영화를 보거나 책을 읽어요.',
+        romanization: 'jumare yeonghwareul bogeona chaegeul ilgeoyo',
+        meaning: 'Cuối tuần tôi xem phim hoặc đọc sách.',
+      },
+      {
+        korean: '시간이 없으면 택시를 타거나 뛰어 가세요.',
+        romanization: 'sigani eopseumyeon taeksireul tageona ttwieo gaseyo',
+        meaning: 'Nếu không có thời gian thì hãy đi taxi hoặc chạy đi.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-euryeogo-hada',
+    pattern: 'V + (으)려고 하다',
+    title: 'Định / Dự định làm gì',
+    level: 2,
+    meaning: 'Diễn tả ý định, kế hoạch của người nói (hoặc chủ ngữ).',
+    usage: 'Có patchim + 으려고 하다; không patchim hoặc ㄹ + 려고 하다.',
+    examples: [
+      {
+        korean: '다음 달에 한국에 가려고 해요.',
+        romanization: 'daeum dare hanguge garyeogo haeyo',
+        meaning: 'Tháng sau tôi định đi Hàn Quốc.',
+      },
+      {
+        korean: '저녁에 불고기를 만들려고 해요.',
+        romanization: 'jeonyeoge bulgogireul mandeullyeogo haeyo',
+        meaning: 'Buổi tối tôi định làm món Bulgogi.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-gi-jeone',
+    pattern: 'V + 기 전에 / (으)ㄴ 후에',
+    title: 'Trước khi / Sau khi làm gì',
+    level: 2,
+    meaning: 'Diễn tả trình tự thời gian giữa hai hành động.',
+    usage: '기 전에 dùng cho mọi động từ; (으)ㄴ 후에 gắn sau động từ đã hoàn thành.',
+    examples: [
+      {
+        korean: '밥을 먹기 전에 손을 씻어요.',
+        romanization: 'babeul meokgi jeone soneul ssiseoyo',
+        meaning: 'Trước khi ăn cơm tôi rửa tay.',
+      },
+      {
+        korean: '수업이 끝난 후에 카페에 갔어요.',
+        romanization: 'sueobi kkeutnan hue kapee gasseoyo',
+        meaning: 'Sau khi tan học tôi đã đến quán cà phê.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-eo-boda',
+    pattern: 'V + 아/어 보다',
+    title: 'Thử làm gì',
+    level: 2,
+    meaning: 'Diễn tả việc thử trải nghiệm một hành động nào đó.',
+    usage: 'Gốc ㅏ/ㅗ + 아 보다; khác + 어 보다; 하다 → 해 보다.',
+    examples: [
+      {
+        korean: '한복을 한번 입어 보세요.',
+        romanization: 'hanbogeul hanbeon ibeo boseyo',
+        meaning: 'Hãy thử mặc Hanbok một lần xem sao.',
+      },
+      {
+        korean: '김치를 직접 만들어 봤어요.',
+        romanization: 'kimchireul jikjeop mandeureo bwasseoyo',
+        meaning: 'Tôi đã thử tự tay làm kim chi.',
+      },
+    ],
+  },
+  // ================= BỔ SUNG TOPIK 3 =================
+  {
+    id: 'grammar-geodeunyo',
+    pattern: 'V/A + 거든요',
+    title: 'Vì ... mà / Tại vì ... đấy',
+    level: 3,
+    meaning: 'Giải thích lý do hoặc thông tin mới cho người nghe trong hội thoại.',
+    usage: 'Gắn trực tiếp sau gốc động/tính từ (quá khứ: 았/었거든요).',
+    examples: [
+      {
+        korean: '오늘은 못 가요. 일이 많거든요.',
+        romanization: 'oneureun mot gayo. iri mankeodeunyo',
+        meaning: 'Hôm nay tôi không đi được đâu. Tại vì nhiều việc lắm.',
+      },
+      {
+        korean: '그 식당은 음식이 맛있어서 자주 가거든요.',
+        romanization: 'geu sikdangeun eumsigi masisseoseo jaju gageodeunyo',
+        meaning: 'Quán đó đồ ăn ngon nên tôi hay ghé lắm đấy.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-janayo',
+    pattern: 'V/A + 잖아요',
+    title: 'Chẳng phải ... sao / Như bạn biết đấy',
+    level: 3,
+    meaning: 'Nhắc lại điều cả người nói và người nghe đều biết để giải thích/nhấn mạnh.',
+    usage: 'Gắn trực tiếp sau gốc động/tính từ hoặc danh từ + (이)잖아요.',
+    examples: [
+      {
+        korean: '내일은 일요일이잖아요. 좀 쉬세요.',
+        romanization: 'naeireun iryoirijanayo. jom swiseyo',
+        meaning: 'Mai là Chủ nhật mà. Bạn nghỉ ngơi chút đi.',
+      },
+      {
+        korean: '제가 어제 미리 말씀드렸잖아요.',
+        romanization: 'jega eoje miri malsseumdeuryeotjanayo',
+        meaning: 'Hôm qua tôi đã nói trước với anh rồi còn gì.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-ge-doeda',
+    pattern: 'V + 게 되다',
+    title: 'Trở nên / Được / Phải (do hoàn cảnh)',
+    level: 3,
+    meaning: 'Diễn tả sự thay đổi trạng thái hoặc kết quả xảy ra do tình huống bên ngoài.',
+    usage: 'Gắn trực tiếp sau gốc động từ.',
+    examples: [
+      {
+        korean: '다음 달부터 서울에서 일하게 되었어요.',
+        romanization: 'daeum dalbuteo seoureseo ilhage doeeosseoyo',
+        meaning: 'Từ tháng sau tôi sẽ làm việc ở Seoul.',
+      },
+      {
+        korean: '매일 연습하니까 한국어를 잘하게 됐어요.',
+        romanization: 'maeil yeonseuphanikka hangugeoreul jalhage dwaesseoyo',
+        meaning: 'Nhờ luyện tập mỗi ngày nên tôi đã giỏi tiếng Hàn hơn.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-eul-ppeonhada',
+    pattern: 'V + (으)ㄹ 뻔하다',
+    title: 'Suýt nữa thì ...',
+    level: 3,
+    meaning: 'Diễn tả việc nguy hiểm hoặc không mong muốn suýt xảy ra nhưng may mắn không xảy ra.',
+    usage: 'Luôn chia ở thì quá khứ: (으)ㄹ 뻔했어요.',
+    examples: [
+      {
+        korean: '늦잠을 자서 지각할 뻔했어요.',
+        romanization: 'neutjameul jaseo jigakhal ppeonhaesseoyo',
+        meaning: 'Ngủ quên nên suýt nữa thì bị đi muộn.',
+      },
+      {
+        korean: '길이 미끄러워서 넘어질 뻔했어요.',
+        romanization: 'giri mikkeureowoseo neomeojil ppeonhaesseoyo',
+        meaning: 'Đường trơn nên suýt nữa thì ngã.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-nayo',
+    pattern: 'V + 나요 / A + (으)ㄴ가요',
+    title: 'Câu hỏi mềm mại, lịch sự',
+    level: 3,
+    meaning: 'Dùng để hỏi một cách nhẹ nhàng, tự nhiên thay cho -아/어요?.',
+    usage: 'Động từ + 나요; Tính từ có patchim + 은가요, không patchim + ㄴ가요.',
+    examples: [
+      {
+        korean: '한국 생활이 많이 힘드신가요?',
+        romanization: 'hanguk saenghwari mani himdeusingayo',
+        meaning: 'Cuộc sống ở Hàn Quốc có vất vả lắm không ạ?',
+      },
+      {
+        korean: '이 버스는 시청에 가나요?',
+        romanization: 'i beoseuneun sicheonge ganayo',
+        meaning: 'Xe buýt này có đi đến Tòa thị chính không ạ?',
+      },
+    ],
+  },
+  // ================= BỔ SUNG TOPIK 4 =================
+  {
+    id: 'grammar-giro-hada',
+    pattern: 'V + 기로 하다',
+    title: 'Quyết định làm gì',
+    level: 4,
+    meaning: 'Biểu thị quyết định hoặc lời hứa thực hiện một hành động.',
+    usage: 'Thường dùng ở quá khứ: 기로 했어요 (đã quyết định).',
+    examples: [
+      {
+        korean: '건강을 위해 매일 운동하기로 했어요.',
+        romanization: 'geongangeul wihae maeil undonghagiro haesseoyo',
+        meaning: 'Vì sức khỏe tôi đã quyết định tập thể dục mỗi ngày.',
+      },
+      {
+        korean: '친구와 주말에 만나기로 약속했어요.',
+        romanization: 'chinguwa jumare mannagiro yaksokhaesseoyo',
+        meaning: 'Tôi đã hẹn với bạn là sẽ gặp nhau vào cuối tuần.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-neun-barame',
+    pattern: 'V + 는 바람에',
+    title: 'Tại vì ... nên (kết quả ngoài ý muốn)',
+    level: 4,
+    meaning: 'Chỉ nguyên nhân bất ngờ dẫn đến kết quả tiêu cực hoặc ngoài dự kiến.',
+    usage: 'Gắn sau gốc động từ: 가는 바람에, 늦는 바람에.',
+    examples: [
+      {
+        korean: '갑자기 비가 오는 바람에 옷이 다 젖었어요.',
+        romanization: 'gapjagi biga oneun barame osi da jeojeosseoyo',
+        meaning: 'Tại trời đột nhiên mưa nên quần áo ướt hết cả.',
+      },
+      {
+        korean: '알람이 안 울리는 바람에 늦게 일어났어요.',
+        romanization: 'allami an ullineun barame neutge ireonasseoyo',
+        meaning: 'Vì báo thức không kêu nên tôi đã dậy muộn.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-deorado',
+    pattern: 'V/A + 더라도',
+    title: 'Dù cho ... đi nữa',
+    level: 4,
+    meaning: 'Giả định một tình huống nhượng bộ ("cho dù có... thì vẫn...").',
+    usage: 'Gắn trực tiếp sau gốc động/tính từ.',
+    examples: [
+      {
+        korean: '아무리 바쁘더라도 밥은 꼭 챙겨 드세요.',
+        romanization: 'amuri bappeudeorado babeun kkok chaenggyeo deuseyo',
+        meaning: 'Cho dù bận đến mấy cũng nhất định phải ăn cơm đầy đủ nhé.',
+      },
+      {
+        korean: '실패하더라도 다시 도전할 거예요.',
+        romanization: 'silpaehadeorado dasi dojeonhal geoyeyo',
+        meaning: 'Dù có thất bại đi nữa tôi vẫn sẽ thử thách lại.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-da-bomyeon',
+    pattern: 'V + 다 보면',
+    title: 'Làm mãi ... rồi sẽ ...',
+    level: 4,
+    meaning: 'Diễn tả việc lặp đi lặp lại một hành động thì tự nhiên sẽ dẫn đến kết quả sau đó.',
+    usage: 'Gắn sau gốc động từ.',
+    examples: [
+      {
+        korean: '자꾸 연습하다 보면 발음이 좋아질 거예요.',
+        romanization: 'jakku yeonseuphada bomyeon bareumi joajil geoyeyo',
+        meaning: 'Cứ luyện tập mãi rồi phát âm sẽ tốt lên thôi.',
+      },
+      {
+        korean: '살다 보면 힘든 날도 있고 좋은 날도 있어요.',
+        romanization: 'salda bomyeon himdeun naldo itgo joeun naldo isseoyo',
+        meaning: 'Sống lâu rồi sẽ thấy có ngày vất vả cũng có ngày vui.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-eul-surok',
+    pattern: 'V/A + (으)ㄹ수록',
+    title: 'Càng ... càng ...',
+    level: 4,
+    meaning: 'Biểu thị mức độ tăng tiến tỷ lệ thuận giữa hai vế.',
+    usage: 'Có patchim + 을수록; không patchim hoặc ㄹ + ㄹ수록.',
+    examples: [
+      {
+        korean: '한국어는 공부할수록 재미있어요.',
+        romanization: 'hangugeoneun gongbuhalsurok jaemiisseoyo',
+        meaning: 'Tiếng Hàn càng học càng thấy thú vị.',
+      },
+      {
+        korean: '날씨가 추울수록 따뜻한 국물이 생각나요.',
+        romanization: 'nalssiga chuulsurok ttatteutan gungmuri saenggangnayo',
+        meaning: 'Trời càng lạnh càng thèm canh nóng.',
+      },
+    ],
+  },
+  // ================= BỔ SUNG TOPIK 5 =================
+  {
+    id: 'grammar-cheokhada',
+    pattern: 'V + (으)ㄴ/는 척하다',
+    title: 'Giả vờ ...',
+    level: 5,
+    meaning: 'Diễn tả hành động giả bộ như đang ở trạng thái hoặc đang làm việc gì.',
+    usage: 'Động từ hiện tại + 는 척하다; quá khứ/tính từ + (으)ㄴ 척하다.',
+    examples: [
+      {
+        korean: '모르면서 아는 척하지 마세요.',
+        romanization: 'moreumyeonseo aneun cheokhaji maseyo',
+        meaning: 'Đừng không biết mà giả vờ như biết.',
+      },
+      {
+        korean: '피곤하지 않은 척하고 계속 일했어요.',
+        romanization: 'pigonhaji aneun cheokhago gyesok ilhaesseoyo',
+        meaning: 'Tôi giả vờ không mệt và tiếp tục làm việc.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-eul-manhada',
+    pattern: 'V + (으)ㄹ 만하다',
+    title: 'Đáng để ...',
+    level: 5,
+    meaning: 'Nhận xét rằng một sự vật/hành động có giá trị để trải nghiệm.',
+    usage: 'Có patchim + 을 만하다; không patchim hoặc ㄹ + ㄹ 만하다.',
+    examples: [
+      {
+        korean: '경주는 한 번쯤 가 볼 만한 곳이에요.',
+        romanization: 'gyeongjuneun han beonjjeum ga bol manhan gosieyo',
+        meaning: 'Gyeongju là nơi đáng để đi thử một lần.',
+      },
+      {
+        korean: '이 책은 내용이 깊어서 읽을 만해요.',
+        romanization: 'i chaegeun naeyongi gipeoseo ilgeul manhaeyo',
+        meaning: 'Cuốn sách này nội dung sâu sắc nên rất đáng đọc.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-neun-tase',
+    pattern: 'V/A + (으)ㄴ/는 탓에',
+    title: 'Tại vì / Do lỗi của ...',
+    level: 5,
+    meaning: 'Quy nguyên nhân gây ra kết quả tiêu cực, không tốt.',
+    usage: 'Danh từ + 탓에; Động từ + 는 탓에; Quá khứ/Tính từ + (으)ㄴ 탓에.',
+    examples: [
+      {
+        korean: '충분히 자지 못한 탓에 하루 종일 졸렸어요.',
+        romanization: 'chungbunhi jaji mothan tase haru jongil jollyeosseoyo',
+        meaning: 'Tại vì không ngủ đủ nên cả ngày cứ buồn ngủ.',
+      },
+      {
+        korean: '경기 침체 탓에 실업률이 높아졌어요.',
+        romanization: 'gyeonggi chimche tase sireomnyuri nopajyeosseoyo',
+        meaning: 'Do suy thoái kinh tế nên tỷ lệ thất nghiệp tăng cao.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-e-bulgwahada',
+    pattern: 'N + 에 불과하다',
+    title: 'Chỉ là ... mà thôi',
+    level: 5,
+    meaning: 'Nhấn mạnh mức độ nhỏ bé, không đáng kể hoặc chỉ mang tính hình thức.',
+    usage: 'Gắn sau danh từ hoặc (으)ㄹ 뿐에 불과하다.',
+    examples: [
+      {
+        korean: '그것은 근거 없는 소문에 불과합니다.',
+        romanization: 'geugeoseun geungeo eomneun somune bulgwahamnida',
+        meaning: 'Đó chỉ là tin đồn vô căn cứ mà thôi.',
+      },
+      {
+        korean: '지금의 성과는 시작에 불과해요.',
+        romanization: 'jigeumui seonggwaneun sijage bulgwahaeyo',
+        meaning: 'Thành quả hiện tại chỉ mới là sự khởi đầu thôi.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-jamaja',
+    pattern: 'V + 자마자',
+    title: 'Ngay sau khi ... thì ...',
+    level: 5,
+    meaning: 'Diễn tả hành động sau xảy ra nối tiếp ngay lập tức sau hành động trước.',
+    usage: 'Gắn trực tiếp sau gốc động từ.',
+    examples: [
+      {
+        korean: '집에 도착하자마자 샤워를 했어요.',
+        romanization: 'jibe dochakhajamaja syaworeul haesseoyo',
+        meaning: 'Ngay sau khi về đến nhà tôi đã đi tắm.',
+      },
+      {
+        korean: '수업 종이 울리자마자 학생들이 교실로 들어갔어요.',
+        romanization: 'sueop jongi ullijamaja haksaengdeuri gyosillo deureogasseoyo',
+        meaning: 'Ngay khi chuông vào lớp reo, học sinh đã vào phòng học.',
+      },
+    ],
+  },
+  // ================= BỔ SUNG TOPIK 6 =================
+  {
+    id: 'grammar-neun-beobida',
+    pattern: 'V/A + (으)ㄴ/는 법이다',
+    title: 'Lẽ dĩ nhiên là / Quy luật là ...',
+    level: 6,
+    meaning: 'Khẳng định một chân lý, quy luật tự nhiên hoặc lẽ thường tình trong cuộc sống.',
+    usage: 'Động từ + 는 법이다; Tính từ + (으)ㄴ 법이다.',
+    examples: [
+      {
+        korean: '세월이 흐르면 기억도 희미해지는 법이다.',
+        romanization: 'sewori heureumyeon gieokdo huimihaejineun beobida',
+        meaning: 'Thời gian trôi qua thì ký ức cũng phai nhòa, đó là lẽ tự nhiên.',
+      },
+      {
+        korean: '누구나 처음에는 서툰 법이에요.',
+        romanization: 'nuguna cheoeumeneun seotun beobieyo',
+        meaning: 'Ai mới bắt đầu cũng vụng về cả thôi.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-gi-sipsangida',
+    pattern: 'V + 기 십상이다',
+    title: 'Rất dễ bị / Hay có xu hướng ... (tiêu cực)',
+    level: 6,
+    meaning: 'Diễn tả một kết quả không mong muốn rất dễ xảy ra nếu không cẩn thận.',
+    usage: 'Gắn trực tiếp sau gốc động từ.',
+    examples: [
+      {
+        korean: '방심하면 큰 실수를 저지르기 십상이다.',
+        romanization: 'bangsimhamyeon keun silsureul jeojireugi sipsangida',
+        meaning: 'Nếu chủ quan thì rất dễ mắc phải sai lầm lớn.',
+      },
+      {
+        korean: '준비 없이 시작하면 실패하기 십상이에요.',
+        romanization: 'junbi eopsi sijakhamyeon silpaehagi sipsangieyo',
+        meaning: 'Bắt đầu mà không chuẩn bị thì rất dễ thất bại.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-makronhago',
+    pattern: 'N + 을/를 막론하고',
+    title: 'Bất kể / Không phân biệt ...',
+    level: 6,
+    meaning: 'Bao hàm tất cả mọi đối tượng, không loại trừ trường hợp nào (văn viết/trang trọng).',
+    usage: 'Có patchim + 을 막론하고; không patchim + 를 막론하고.',
+    examples: [
+      {
+        korean: '남녀노소를 막론하고 누구나 참여할 수 있습니다.',
+        romanization: 'namnyeonosoreul makronhago nuguna chamyeohal su itseumnida',
+        meaning: 'Không phân biệt già trẻ gái trai, ai cũng có thể tham gia.',
+      },
+      {
+        korean: '이유 여하를 막론하고 약속은 지켜야 합니다.',
+        romanization: 'iyu yeohareul makronhago yaksogeun jikyeoya hamnida',
+        meaning: 'Bất kể lý do gì cũng phải giữ lời hứa.',
+      },
+    ],
+  },
+  {
+    id: 'grammar-euljieonjeong',
+    pattern: 'V/A + (으)ㄹ지언정',
+    title: 'Thà ... / Dù có ... đi nữa thì vẫn ...',
+    level: 6,
+    meaning: 'Nhấn mạnh ý chí kiên quyết chấp nhận vế trước chứ nhất định không nhượng bộ ở vế sau.',
+    usage: 'Có patchim + 을지언정; không patchim hoặc ㄹ + ㄹ지언정.',
+    examples: [
+      {
+        korean: '굶을지언정 남의 돈을 훔치지는 않겠다.',
+        romanization: 'gulmeuljieonjeong namui doneul humchijineun anketda',
+        meaning: 'Thà chịu đói chứ nhất quyết không ăn cắp tiền của người khác.',
+      },
+      {
+        korean: '시간이 오래 걸릴지언정 완벽하게 마무리합시다.',
+        romanization: 'sigani orae geolliljieonjeong wanbyeokhage mamurihapsida',
+        meaning: 'Dù có tốn nhiều thời gian đi nữa cũng hãy hoàn thành thật trọn vẹn.',
+      },
+    ],
+  },
+];
+
+export const GRAMMAR_POINTS: GrammarPoint[] = [
+  ...BASE_GRAMMAR_POINTS,
+  ...GRAMMAR_EXTRA_POINTS,
 ];

@@ -101,13 +101,13 @@ describe('vocabulary dataset', () => {
 });
 
 describe('grammar quiz dataset', () => {
-  it('has 6 exam sets and 60 unique questions covering TOPIK 1-6', () => {
-    expect(GRAMMAR_EXAM_SETS).toHaveLength(6);
-    expect(GRAMMAR_QUESTIONS).toHaveLength(60);
+  it('has 8 exam sets and 120 unique questions covering TOPIK 1-6', () => {
+    expect(GRAMMAR_EXAM_SETS).toHaveLength(8);
+    expect(GRAMMAR_QUESTIONS).toHaveLength(120);
     const ids = new Set(GRAMMAR_QUESTIONS.map((q) => q.id));
     expect(ids.size).toBe(GRAMMAR_QUESTIONS.length);
     for (const setItem of GRAMMAR_EXAM_SETS) {
-      expect(GRAMMAR_QUESTIONS.filter((q) => q.setId === setItem.id)).toHaveLength(10);
+      expect(GRAMMAR_QUESTIONS.filter((q) => q.setId === setItem.id).length).toBeGreaterThanOrEqual(12);
     }
     for (let lvl = 1; lvl <= 6; lvl++) {
       expect(GRAMMAR_QUESTIONS.some((q) => q.level === lvl)).toBe(true);
