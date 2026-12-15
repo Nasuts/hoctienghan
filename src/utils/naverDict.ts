@@ -1,5 +1,6 @@
 import { GRAMMAR_POINTS } from '../data/grammar';
 import { VOCAB_ITEMS } from '../data/vocab';
+import { callGeminiJson, getSavedGeminiKey } from './aiClient';
 
 export interface DictMeaning {
   meaning: string;
@@ -169,13 +170,55 @@ export async function searchDictionary(query: string): Promise<DictSearchResult>
   }
 
   const localEntries = searchLocalDictionary(trimmed);
+  if (localEntries.length > 0) {
+    return {
+      query: trimmed,
+      source: 'local',
+      entries: localEntries,
+      warning: 'Đang hiển thị từ kho nội bộ (Naver proxy chỉ chạy trên Netlify/local).',
+    };
+  }
+
+  if (getSavedGeminiKey()) {
+    try {
+      const aiData = await callGeminiJson<{ entries: DictEntry[] }>(
+        `Bạn là từ điển Hàn-Việt chuẩn xác (như Naver Dictionary). Hãy tra từ "${trimmed}" (có thể là tiếng Hàn hoặc tiếng Việt) và trả về JSON:
+{
+  "entries": [
+    {
+      "id": "ai-1",
+      "word": "<từ tiếng Hàn>",
+      "pronunciation": "<phiên âm>",
+      "partOfSpeech": "<từ loại tiếng Việt>",
+      "sourceLabel": "AI Từ điển",
+      "meanings": [
+        {
+          "meaning": "<nghĩa tiếng Việt>",
+          "exampleKorean": "<1 câu ví dụ tiếng Hàn>",
+          "exampleMeaning": "<dịch tiếng Việt>"
+        }
+      ]
+    }
+  ]
+}`,
+        0.2
+      );
+      if (Array.isArray(aiData.entries) && aiData.entries.length > 0) {
+        return {
+          query: trimmed,
+          source: 'local',
+          entries: aiData.entries,
+          warning: 'Đang dùng AI Từ điển (do GitHub Pages không chạy được proxy Naver).',
+        };
+      }
+    } catch {
+      // Fall through to empty local result
+    }
+  }
+
   return {
     query: trimmed,
     source: 'local',
-    entries: localEntries,
-    warning:
-      localEntries.length > 0
-        ? 'Đang hiển thị kết quả từ kho từ vựng nội bộ (Naver chưa phản hồi).'
-        : undefined,
+    entries: [],
   };
 }

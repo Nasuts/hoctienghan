@@ -8,6 +8,7 @@ import {
   FileCheck2,
   Flag,
   Grid3X3,
+  KeyRound,
   Loader2,
   Play,
   RotateCcw,
@@ -23,23 +24,16 @@ import {
   type TopikWritingQuestion,
 } from '../data/topikMockExams';
 import type { TopikLevel } from '../types/learning';
+import {
+  getSavedGeminiKey,
+  gradeTopikWriting,
+  saveGeminiKey,
+  type AiGradeResult,
+} from '../utils/aiClient';
 import { speakKorean } from '../utils/speech';
 
 export interface TopikMockExamViewProps {
   targetTopik: TopikLevel;
-}
-
-export interface AiGradeResult {
-  totalScore: number;
-  maxScore: number;
-  breakdown: {
-    content: string;
-    grammar: string;
-    vocabulary: string;
-  };
-  feedback: string;
-  corrections?: string[];
-  improvedSample?: string;
 }
 
 const MOCK_SCORES_KEY = 'hangul_studio_topik_mock_scores_v2';
@@ -105,6 +99,9 @@ export function TopikMockExamView({ targetTopik }: TopikMockExamViewProps) {
   const [omrOpen, setOmrOpen] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [submitted, setSubmitted] = useState(false);
+  const [keyOpen, setKeyOpen] = useState(false);
+  const [keyInput, setKeyInput] = useState(() => getSavedGeminiKey());
+  const [keySavedMsg, setKeySavedMsg] = useState('');
 
   const currentSection: TopikExamSection | undefined = activeExam?.sections[sectionIdx];
   const currentQuestion = currentSection?.questions[qIdx];
@@ -191,22 +188,14 @@ export function TopikMockExamView({ targetTopik }: TopikMockExamViewProps) {
     setGradingId(q.id);
     setGradeErrors((prev) => ({ ...prev, [q.id]: '' }));
     try {
-      const res = await fetch('/.netlify/functions/ai-grade', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          questionNumber: q.number,
-          prompt: `${q.prompt}\n${q.passage ?? ''}`,
-          modelAnswer: q.modelAnswer,
-          userText,
-          maxScore: q.points,
-        }),
+      const data = await gradeTopikWriting({
+        questionNumber: q.number,
+        prompt: `${q.prompt}\n${q.passage ?? ''}`,
+        modelAnswer: q.modelAnswer,
+        userText,
+        maxScore: q.points,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Không thể chấm bài lúc này.');
-      }
-      setAiGrades((prev) => ({ ...prev, [q.id]: data as AiGradeResult }));
+      setAiGrades((prev) => ({ ...prev, [q.id]: data }));
     } catch (err) {
       setGradeErrors((prev) => ({
         ...prev,
@@ -524,14 +513,61 @@ export function TopikMockExamView({ targetTopik }: TopikMockExamViewProps) {
   // LOBBY SCREEN
   return (
     <section aria-label="Thi thử TOPIK hoàn chỉnh" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <FileCheck2 size={20} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
-          <h2 style={{ margin: 0, fontSize: '1.08rem' }}>Phòng thi mô phỏng TOPIK chuẩn</h2>
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <FileCheck2 size={20} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
+            <h2 style={{ margin: 0, fontSize: '1.08rem' }}>Phòng thi mô phỏng TOPIK chuẩn</h2>
+          </div>
+          <button
+            type="button"
+            className="btn"
+            style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.78rem' }}
+            onClick={() => setKeyOpen((p) => !p)}
+          >
+            <KeyRound size={14} aria-hidden="true" />
+            <span>{keyInput ? 'Đã cài AI Key' : 'Cài đặt AI Key'}</span>
+          </button>
         </div>
         <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--color-text-muted)' }}>
           Mục tiêu hiện tại: <strong>TOPIK {targetTopik}</strong>. Đề thi mô phỏng đủ tiết Nghe → Viết (AI chấm câu 51–54) → Đọc kèm phiếu OMR.
         </p>
+
+        {keyOpen && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', paddingTop: 4 }}>
+            <input
+              type="password"
+              value={keyInput}
+              onChange={(e) => {
+                setKeyInput(e.target.value);
+                setKeySavedMsg('');
+              }}
+              placeholder="Dán Gemini API Key (lưu trên trình duyệt)..."
+              aria-label="Gemini API Key"
+              style={{
+                flex: '1 1 200px',
+                minHeight: 38,
+                padding: '6px 10px',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--color-border-strong)',
+                background: 'var(--color-surface)',
+                fontSize: '0.84rem',
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ minHeight: 38, padding: '6px 12px', fontSize: '0.82rem' }}
+              onClick={() => {
+                saveGeminiKey(keyInput);
+                setKeySavedMsg('Đã lưu!');
+              }}
+            >
+              Lưu Key
+            </button>
+            {keySavedMsg && <span className="badge badge-success">{keySavedMsg}</span>}
+          </div>
+        )}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
