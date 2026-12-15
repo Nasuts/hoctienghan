@@ -1,6 +1,6 @@
 import { GRAMMAR_POINTS } from '../data/grammar';
 import { VOCAB_ITEMS } from '../data/vocab';
-import { callGeminiJson, getSavedGeminiKey } from './aiClient';
+import { callGeminiJson, getFunctionsUrl, getSavedGeminiKey } from './aiClient';
 
 export interface DictMeaning {
   meaning: string;
@@ -154,7 +154,7 @@ export async function searchDictionary(query: string): Promise<DictSearchResult>
   }
 
   try {
-    const res = await fetch(`/.netlify/functions/dict?q=${encodeURIComponent(trimmed)}`);
+    const res = await fetch(`${getFunctionsUrl('dict')}?q=${encodeURIComponent(trimmed)}`);
     if (res.ok) {
       const data = (await res.json()) as { entries?: DictEntry[]; source?: 'naver' | 'local' };
       if (Array.isArray(data.entries) && data.entries.length > 0) {

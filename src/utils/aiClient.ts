@@ -12,6 +12,17 @@ export interface AiGradeResult {
 }
 
 const AI_KEY_STORAGE = 'hangul_studio_gemini_key_v1';
+export const NETLIFY_FUNCTIONS_ORIGIN = 'https://minhhoctienghan.netlify.app';
+
+export function getFunctionsUrl(fnName: string): string {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.netlify.app')) {
+      return `/.netlify/functions/${fnName}`;
+    }
+  }
+  return `${NETLIFY_FUNCTIONS_ORIGIN}/.netlify/functions/${fnName}`;
+}
 
 export function getSavedGeminiKey(): string {
   if (typeof window !== 'undefined') {
@@ -82,9 +93,9 @@ export async function gradeTopikWriting(params: {
   userText: string;
   maxScore: number;
 }): Promise<AiGradeResult> {
-  // 1. Try Netlify / Dev server function first
+  // 1. Try Netlify / Dev server function first (works from GitHub Pages via CORS too!)
   try {
-    const res = await fetch('/.netlify/functions/ai-grade', {
+    const res = await fetch(getFunctionsUrl('ai-grade'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
