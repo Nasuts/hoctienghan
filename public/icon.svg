@@ -17,11 +17,11 @@
       <stop offset="0%" stop-color="#38BDF8" />
       <stop offset="100%" stop-color="#2563EB" />
     </linearGradient>
-    <linearGradient id="hs-stroke" x1="0%" y1="0%" x2="0%" y2="100%">
+    <linearGradient id="hs-stroke" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="410">
       <stop offset="0%" stop-color="#FFFFFF" />
       <stop offset="100%" stop-color="#E0E7FF" />
     </linearGradient>
-    <filter id="hs-shadow" x="-15%" y="-15%" width="130%" height="135%">
+    <filter id="hs-shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
       <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1E1B4B" flood-opacity="0.45" />
     </filter>
   </defs>
