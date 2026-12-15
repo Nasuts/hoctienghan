@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Blocks,
   BookMarked,
@@ -6,9 +6,12 @@ import {
   FileCheck2,
   GraduationCap,
   Mic,
+  Moon,
   PenLine,
+  Play,
   RotateCcw,
   Search,
+  Sun,
 } from 'lucide-react';
 import { ModernSelect } from './components/ModernSelect';
 import { HANGUL_CHARS } from './data/hangul';
@@ -49,6 +52,24 @@ export default function App() {
   const [learnSubTab, setLearnSubTab] = useState<LearnSubTab>('vocab');
   const [writeTarget, setWriteTarget] = useState<string | undefined>(undefined);
   const [dictInitialQuery, setDictInitialQuery] = useState<string | undefined>(undefined);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('hangul-studio-theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+      return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('hangul-studio-theme', theme);
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  }, [theme]);
 
   const {
     learnedIds,
@@ -126,6 +147,16 @@ export default function App() {
               <span className="nav-label-full">Đã học </span>
               {learnedIds.length}/{TOTAL_LEARNING_ITEMS}
             </span>
+
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              aria-label={theme === 'dark' ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'}
+              title={theme === 'dark' ? 'Chế độ sáng' : 'Chế độ tối'}
+            >
+              {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            </button>
           </div>
         </div>
       </header>
@@ -134,6 +165,42 @@ export default function App() {
         <Suspense fallback={<div className="card" style={{ textAlign: 'center', padding: 24 }}>Đang tải...</div>}>
           {activeTab === 'learn' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <section className="learn-hero-card" aria-label="Tổng quan học tập">
+              <div className="learn-hero-top">
+                <span className="learn-hero-pill">Mục tiêu TOPIK {targetTopik}</span>
+                <span style={{ fontSize: '0.78rem', fontWeight: 600, opacity: 0.92 }}>
+                  Đã học {learnedIds.length}/{TOTAL_LEARNING_ITEMS} mục (
+                  {Math.round((learnedIds.length / TOTAL_LEARNING_ITEMS) * 100)}%)
+                </span>
+              </div>
+              <div className="learn-hero-track" aria-hidden="true">
+                <div
+                  className="learn-hero-fill"
+                  style={{
+                    width: `${Math.min(100, Math.round((learnedIds.length / TOTAL_LEARNING_ITEMS) * 100))}%`,
+                  }}
+                />
+              </div>
+              <div className="learn-hero-actions">
+                <button
+                  type="button"
+                  className="learn-hero-cta primary"
+                  onClick={() => setActiveTab('review')}
+                >
+                  <Play size={14} fill="currentColor" aria-hidden="true" />
+                  <span>Ôn tập ({reviewDeck.length})</span>
+                </button>
+                <button
+                  type="button"
+                  className="learn-hero-cta secondary"
+                  onClick={() => setActiveTab('topik')}
+                >
+                  <FileCheck2 size={14} aria-hidden="true" />
+                  <span>Thi thử TOPIK</span>
+                </button>
+              </div>
+            </section>
+
             <div className="learn-subnav-grid" role="tablist" aria-label="Phân mục học tập">
               {LEARN_SUBTABS.map(({ id, label, Icon }) => {
                 const active = learnSubTab === id;

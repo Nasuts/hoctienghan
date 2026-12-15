@@ -43,4 +43,37 @@
   /* Touch & layout */
   --touch-min: 44px;
   --max-width: 1080px;
+  --color-glass: rgba(255, 255, 255, 0.94);
+}
+
+[data-theme='dark'] {
+  --color-bg: #0B1120;
+  --color-surface: #1E293B;
+  --color-surface-subtle: #0F172A;
+  --color-primary: #6366F1;
+  --color-primary-hover: #818CF8;
+  --color-primary-dark: #4F46E5;
+  --color-primary-soft: rgba(99, 102, 241, 0.18);
+
+  --color-success: #22C55E;
+  --color-success-solid: #16A34A;
+  --color-success-dark: #15803D;
+  --color-success-soft: rgba(34, 197, 94, 0.18);
+
+  --color-hint: #F59E0B;
+  --color-hint-text: #FCD34D;
+  --color-hint-soft: rgba(245, 158, 11, 0.18);
+
+  --color-danger: #EF4444;
+  --color-danger-text: #FCA5A5;
+  --color-danger-soft: rgba(239, 68, 68, 0.18);
+
+  --color-text: #F8FAFC;
+  --color-text-muted: #94A3B8;
+  --color-border: #334155;
+  --color-border-strong: #475569;
+
+  --shadow-card: 0 4px 16px -2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --color-glass: rgba(15, 23, 42, 0.92);
 }
