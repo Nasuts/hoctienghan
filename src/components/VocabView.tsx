@@ -1,12 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
-  BookMarked,
-  Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
-  FileCheck2,
   GraduationCap,
   Mic,
   PenLine,
@@ -15,15 +11,11 @@ import {
   Search,
   Volume2,
 } from 'lucide-react';
-import { GRAMMAR_POINTS } from '../data/grammar';
 import { TOPIC_LEVEL_MAP, VOCAB_ITEMS, VOCAB_TOPICS } from '../data/vocab';
 import type { TopikLevel } from '../types/learning';
-import { getNaverDictUrl } from '../utils/naverDict';
 import { speakKorean } from '../utils/speech';
-import { GrammarView } from './GrammarView';
 import { HighlightedExample } from './HighlightedExample';
 import { SpeakingView } from './SpeakingView';
-import { TopikMockExamView } from './TopikMockExamView';
 
 const TODAY_TOPIC_STORAGE_KEY = 'hangul_studio_today_topic_v1';
 
@@ -33,6 +25,7 @@ export interface VocabViewProps {
   onToggleLearned: (id: string) => void;
   onAddBatchLearned: (ids: string[]) => void;
   onGoToWrite: (text: string) => void;
+  onLookupWord?: (word: string) => void;
 }
 
 function loadTodayTopic(): string {
@@ -52,9 +45,9 @@ export function VocabView({
   onToggleLearned,
   onAddBatchLearned,
   onGoToWrite,
+  onLookupWord,
 }: VocabViewProps) {
-  const [subTab, setSubTab] = useState<'vocab' | 'grammar' | 'speaking' | 'mock'>('vocab');
-  const [dictQuery, setDictQuery] = useState('');
+  const [subTab, setSubTab] = useState<'vocab' | 'speaking'>('vocab');
   const [todayTopic, setTodayTopic] = useState<string>(() => loadTodayTopic());
   const [topicFilter, setTopicFilter] = useState<string>(() => loadTodayTopic());
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -67,11 +60,6 @@ export function VocabView({
 
   const roadmapVocabItems = useMemo(
     () => VOCAB_ITEMS.filter((item) => item.level <= targetTopik),
-    [targetTopik]
-  );
-
-  const roadmapGrammarCount = useMemo(
-    () => GRAMMAR_POINTS.filter((item) => item.level <= targetTopik).length,
     [targetTopik]
   );
 
@@ -127,8 +115,8 @@ export function VocabView({
   };
 
   return (
-    <section aria-label="Từ vựng và Ngữ pháp" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div className="chip-strip" role="group" aria-label="Chọn mục Từ vựng hoặc Ngữ pháp">
+    <section aria-label="Từ vựng và Luyện nói" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="chip-strip" role="group" aria-label="Chọn mục Từ vựng hoặc Luyện nói">
         <button
           type="button"
           className={`btn btn-pill ${subTab === 'vocab' ? 'is-active' : ''}`}
@@ -140,15 +128,6 @@ export function VocabView({
         </button>
         <button
           type="button"
-          className={`btn btn-pill ${subTab === 'grammar' ? 'is-active' : ''}`}
-          aria-pressed={subTab === 'grammar'}
-          onClick={() => setSubTab('grammar')}
-        >
-          <BookMarked size={17} aria-hidden="true" />
-          <span>Ngữ pháp ({roadmapGrammarCount})</span>
-        </button>
-        <button
-          type="button"
           className={`btn btn-pill ${subTab === 'speaking' ? 'is-active' : ''}`}
           aria-pressed={subTab === 'speaking'}
           onClick={() => setSubTab('speaking')}
@@ -156,127 +135,50 @@ export function VocabView({
           <Mic size={17} aria-hidden="true" />
           <span>Luyện nói</span>
         </button>
-        <button
-          type="button"
-          className={`btn btn-pill ${subTab === 'mock' ? 'is-active' : ''}`}
-          aria-pressed={subTab === 'mock'}
-          onClick={() => setSubTab('mock')}
-        >
-          <FileCheck2 size={17} aria-hidden="true" />
-          <span>Thi thử TOPIK</span>
-        </button>
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          window.open(getNaverDictUrl(dictQuery), '_blank', 'noopener,noreferrer');
-        }}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 0 }}>
-          <input
-            type="text"
-            value={dictQuery}
-            onChange={(e) => setDictQuery(e.target.value)}
-            placeholder="Tra từ điển Naver Hàn–Việt (nhập từ Hàn hoặc Việt)..."
-            aria-label="Tra từ điển Naver Hàn–Việt"
-            style={{
-              width: '100%',
-              padding: '8px 12px',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--color-border-strong)',
-              background: 'var(--color-surface)',
-              fontSize: '0.88rem',
-              minHeight: 40,
-            }}
-          />
-        </div>
-        <button type="submit" className="btn" style={{ minHeight: 40, padding: '6px 12px', fontSize: '0.85rem' }}>
-          <Search size={15} aria-hidden="true" />
-          <span>{dictQuery.trim() ? 'Tra Naver' : 'Mở Naver Dict'}</span>
-          <ExternalLink size={13} aria-hidden="true" />
-        </button>
-      </form>
-
-      {subTab === 'grammar' ? (
-        <GrammarView targetTopik={targetTopik} />
-      ) : subTab === 'speaking' ? (
+      {subTab === 'speaking' ? (
         <SpeakingView targetTopik={targetTopik} />
-      ) : subTab === 'mock' ? (
-        <TopikMockExamView targetTopik={targetTopik} />
       ) : (
         <>
-          <div
-            className="card"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 8,
-              padding: '10px 12px',
-              background: 'var(--color-primary-soft)',
-              borderColor: 'var(--color-border-strong)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 200px', minWidth: 0 }}>
-              <Calendar size={17} aria-hidden="true" style={{ color: 'var(--color-primary-dark)', flexShrink: 0 }} />
-              <select
-                id="today-topic-select"
-                aria-label="Chọn chủ đề từ vựng"
-                value={activeTopicFilter}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === 'all') {
-                    handleSelectTopic('all');
-                  } else {
-                    handleSetTodayTopic(val);
-                  }
-                }}
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  padding: '6px 10px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--color-border-strong)',
-                  background: 'var(--color-surface)',
-                  fontWeight: 700,
-                  fontSize: '0.88rem',
-                  minHeight: 40,
-                }}
+          <div className="chip-strip" role="group" aria-label="Chọn chủ đề từ vựng">
+            <button
+              type="button"
+              className={`btn btn-pill ${activeTopicFilter === 'all' ? 'is-active' : ''}`}
+              onClick={() => handleSelectTopic('all')}
+            >
+              Tất cả ({roadmapVocabItems.length})
+            </button>
+            {availableTopics.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`btn btn-pill ${activeTopicFilter === t ? 'is-active' : ''}`}
+                onClick={() => handleSetTodayTopic(t)}
               >
-                <option value="all">Tất cả lộ trình 1→{targetTopik} ({roadmapVocabItems.length} từ)</option>
-                {availableTopics.map((t) => (
-                  <option key={t} value={t}>
-                    [T{TOPIC_LEVEL_MAP[t] ?? 1}] {t}
-                  </option>
-                ))}
-              </select>
-            </div>
+                T{TOPIC_LEVEL_MAP[t] ?? 1} · {t}
+              </button>
+            ))}
+          </div>
 
-            {activeTopicFilter !== 'all' && (
+          {activeTopicFilter !== 'all' && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button
                 type="button"
                 className="btn btn-primary"
-                style={{ minHeight: 40, padding: '6px 12px', fontSize: '0.84rem' }}
+                style={{ minHeight: 38, padding: '6px 12px', fontSize: '0.82rem' }}
                 onClick={() => onAddBatchLearned(todayTopicIds)}
                 disabled={todayTopicLearnedCount === todayTopicIds.length}
               >
-                <PlusCircle size={16} aria-hidden="true" />
+                <PlusCircle size={15} aria-hidden="true" />
                 <span>
                   {todayTopicLearnedCount === todayTopicIds.length
-                    ? `Đã thêm (${todayTopicLearnedCount}/${todayTopicIds.length})`
-                    : `Thêm chủ đề (${todayTopicLearnedCount}/${todayTopicIds.length})`}
+                    ? `Đã thêm chủ đề (${todayTopicLearnedCount}/${todayTopicIds.length})`
+                    : `Thêm cả chủ đề (${todayTopicLearnedCount}/${todayTopicIds.length})`}
                 </span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
       {current && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680, width: '100%', margin: '0 auto' }}>
@@ -433,16 +335,17 @@ export function VocabView({
                 <span>Tập viết từ này</span>
               </button>
 
-              <a
-                href={getNaverDictUrl(current.korean)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn"
-                aria-label={`Tra ${current.korean} trên Naver Dictionary`}
-              >
-                <ExternalLink size={16} aria-hidden="true" />
-                <span>Tra Naver</span>
-              </a>
+              {onLookupWord && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => onLookupWord(current.korean)}
+                  aria-label={`Tra ${current.korean} trong Từ điển`}
+                >
+                  <Search size={16} aria-hidden="true" />
+                  <span>Tra từ</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

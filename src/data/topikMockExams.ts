@@ -1,12 +1,43 @@
-export interface TopikMockQuestion {
+import { GRAMMAR_POINTS } from './grammar';
+import { VOCAB_ITEMS } from './vocab';
+
+export interface TopikMcqQuestion {
   id: string;
+  number: number;
+  kind: 'mcq';
   section: 'listening' | 'reading';
   audioText?: string;
   passage?: string;
   prompt: string;
   options: [string, string, string, string];
   correctIndex: 0 | 1 | 2 | 3;
+  points: number;
   explanation: string;
+}
+
+export interface TopikWritingQuestion {
+  id: string;
+  number: 51 | 52 | 53 | 54;
+  kind: 'writing';
+  section: 'writing';
+  prompt: string;
+  passage?: string;
+  minChars?: number;
+  maxChars?: number;
+  points: number;
+  modelAnswer: string;
+  rubricHint: string;
+}
+
+export type TopikQuestion = TopikMcqQuestion | TopikWritingQuestion;
+
+export interface TopikExamSection {
+  id: string;
+  kind: 'listening' | 'writing' | 'reading';
+  title: string;
+  durationMinutes: number;
+  maxPoints: number;
+  questions: TopikQuestion[];
 }
 
 export interface TopikMockExam {
@@ -15,472 +46,396 @@ export interface TopikMockExam {
   subtitle: string;
   levelLabel: string;
   minLevel: 1 | 3;
+  totalPoints: 200 | 300;
   durationMinutes: number;
-  questions: TopikMockQuestion[];
+  sections: TopikExamSection[];
 }
 
-export const TOPIK_MOCK_EXAMS: TopikMockExam[] = [
+function buildVocabMcqPool(
+  prefix: string,
+  section: 'listening' | 'reading',
+  minLevel: number,
+  maxLevel: number,
+  count: number,
+  startNumber: number,
+  pointsEach: number
+): TopikMcqQuestion[] {
+  const pool = VOCAB_ITEMS.filter((v) => v.level >= minLevel && v.level <= maxLevel && v.example);
+  const questions: TopikMcqQuestion[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const item = pool[i % pool.length];
+    const distractors = VOCAB_ITEMS.filter((v) => v.id !== item.id && v.level <= maxLevel)
+      .slice((i * 3) % Math.max(1, VOCAB_ITEMS.length - 4), ((i * 3) % Math.max(1, VOCAB_ITEMS.length - 4)) + 3);
+
+    const rawOptions = [
+      item.korean,
+      distractors[0]?.korean ?? '시간',
+      distractors[1]?.korean ?? '사람',
+      distractors[2]?.korean ?? '마음',
+    ];
+    const correctIndex = (i % 4) as 0 | 1 | 2 | 3;
+    const options = [...rawOptions] as [string, string, string, string];
+    // Swap correct answer into deterministic slot
+    const temp = options[correctIndex];
+    options[correctIndex] = options[0];
+    options[0] = temp;
+
+    const blanked = item.example!.includes(item.korean)
+      ? item.example!.replace(item.korean, '(     )')
+      : `${item.example!} — [${item.meaning}]`;
+
+    if (section === 'listening') {
+      questions.push({
+        id: `${prefix}-l-${i + 1}`,
+        number: startNumber + i,
+        kind: 'mcq',
+        section: 'listening',
+        audioText: item.example!,
+        prompt: '다음을 듣고 가장 알맞은 단어 또는 이어질 말을 고르십시오.',
+        options,
+        correctIndex,
+        points: pointsEach,
+        explanation: `Câu nghe: "${item.example}" (${item.exampleMeaning ?? item.meaning}). Từ trọng tâm: ${item.korean} (${item.meaning}).`,
+      });
+    } else {
+      questions.push({
+        id: `${prefix}-r-${i + 1}`,
+        number: startNumber + i,
+        kind: 'mcq',
+        section: 'reading',
+        passage: blanked,
+        prompt: `다음을 읽고 빈칸에 들어갈 가장 알맞은 것을 고르십시오. (${item.meaning})`,
+        options,
+        correctIndex,
+        points: pointsEach,
+        explanation: `Đáp án đúng là "${item.korean}" (${item.meaning}). Câu đầy đủ: ${item.example}`,
+      });
+    }
+  }
+
+  return questions;
+}
+
+function buildGrammarMcqPool(
+  prefix: string,
+  minLevel: number,
+  maxLevel: number,
+  count: number,
+  startNumber: number,
+  pointsEach: number
+): TopikMcqQuestion[] {
+  const pool = GRAMMAR_POINTS.filter((g) => g.level >= minLevel && g.level <= maxLevel && g.examples.length > 0);
+  const questions: TopikMcqQuestion[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const g = pool[i % pool.length];
+    const ex = g.examples[0];
+    const others = pool.filter((x) => x.id !== g.id).slice(0, 3);
+    const rawOptions = [
+      g.pattern,
+      others[0]?.pattern ?? '-(으)니까',
+      others[1]?.pattern ?? '-지만',
+      others[2]?.pattern ?? '-기 때문에',
+    ];
+    const correctIndex = ((i + 1) % 4) as 0 | 1 | 2 | 3;
+    const options = [...rawOptions] as [string, string, string, string];
+    const temp = options[correctIndex];
+    options[correctIndex] = options[0];
+    options[0] = temp;
+
+    questions.push({
+      id: `${prefix}-gr-${i + 1}`,
+      number: startNumber + i,
+      kind: 'mcq',
+      section: 'reading',
+      passage: `${ex.korean}\n(${ex.meaning})`,
+      prompt: '밑줄 친 문장의 핵심 문법과 의미가 맞는 것을 고르십시오.',
+      options,
+      correctIndex,
+      points: pointsEach,
+      explanation: `Mẫu ngữ pháp ${g.pattern}: ${g.meaning}`,
+    });
+  }
+
+  return questions;
+}
+
+const TOPIK1_CURATED_LISTENING: Omit<TopikMcqQuestion, 'number' | 'kind' | 'section' | 'points'>[] = [
   {
-    id: 'topik1-read-83',
-    title: 'TOPIK I — Đọc hiểu (Mô phỏng đề cũ Kỳ 83)',
-    subtitle: 'Chọn từ/ngữ pháp, đọc thông báo, biển báo và đoạn văn ngắn',
-    levelLabel: 'TOPIK 1–2',
-    minLevel: 1,
-    durationMinutes: 20,
-    questions: [
-      {
-        id: 'tm1r-1',
-        section: 'reading',
-        prompt: '무엇에 대한 이야기입니까? (Câu chuyện nói về điều gì?)',
-        passage: '저는 매일 아침 공원에서 달립니다. 주말에는 친구와 축구를 합니다.',
-        options: ['운동', '음식', '날씨', '쇼핑'],
-        correctIndex: 0,
-        explanation: 'Chạy bộ ở công viên (달립니다) và đá bóng (축구) thuộc chủ đề Thể thao/Vận động (운동).',
-      },
-      {
-        id: 'tm1r-2',
-        section: 'reading',
-        prompt: '무엇에 대한 이야기입니까?',
-        passage: '형이 회사원입니다. 여동생은 대학교에 다닙니다.',
-        options: ['가족', '취미', '약속', '계절'],
-        correctIndex: 0,
-        explanation: 'Anh trai (형) và em gái (여동생) thuộc chủ đề Gia đình (가족).',
-      },
-      {
-        id: 'tm1r-3',
-        section: 'reading',
-        prompt: '빈칸에 들어갈 가장 알맞은 것을 고르십시오.',
-        passage: '오늘 날씨가 아주 ___. 그래서 공원에 산책하러 갑니다.',
-        options: ['좋습니다', '비쌉니다', '맛없습니다', '어렵습니다'],
-        correctIndex: 0,
-        explanation: 'Đi dạo công viên vì thời tiết đẹp/tốt (날씨가 좋습니다).',
-      },
-      {
-        id: 'tm1r-4',
-        section: 'reading',
-        prompt: '빈칸에 들어갈 가장 알맞은 것을 고르십시오.',
-        passage: '도서관에서는 조용히 ___.',
-        options: ['해야 합니다', '사야 합니다', '입어야 합니다', '보내야 합니다'],
-        correctIndex: 0,
-        explanation: 'Ở thư viện phải giữ yên lặng: 조용히 해야 합니다.',
-      },
-      {
-        id: 'tm1r-5',
-        section: 'reading',
-        prompt: '다음 안내문의 내용과 같은 것을 고르십시오.',
-        passage: '[박물관 안내]\n• 여는 시간: 09:00 ~ 18:00\n• 쉬는 날: 매주 월요일\n• 입장료: 무료',
-        options: [
-          '월요일에는 박물관에 갈 수 없습니다.',
-          '박물관은 밤 9시까지 엽니다.',
-          '입장료를 내야 들어갈 수 있습니다.',
-          '일요일에는 박물관이 쉽니다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Thông báo ghi ngày nghỉ là mỗi thứ Hai (쉬는 날: 매주 월요일), nên thứ Hai không vào được.',
-      },
-      {
-        id: 'tm1r-6',
-        section: 'reading',
-        prompt: '다음 글의 내용과 같은 것을 고르십시오.',
-        passage: '저는 내일 부산에 기차를 타고 갑니다. 부산에서 바다를 보고 회를 먹을 겁니다.',
-        options: [
-          '기차로 부산에 갈 것입니다.',
-          '어제 부산에 다녀왔습니다.',
-          '부산에서 산에 올라갈 것입니다.',
-          '비행기를 타고 부산에 갑니다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Đoạn văn ghi rõ: "내일 부산에 기차를 타고 갑니다" (Ngày mai đi Busan bằng tàu hỏa).',
-      },
-      {
-        id: 'tm1r-7',
-        section: 'reading',
-        prompt: '빈칸에 들어갈 알맞은 것을 고르십시오.',
-        passage: '이 구두가 마음에 들지만 너무 ___. 조금 싼 것을 보여 주세요.',
-        options: ['비쌉니다', '작습니다', '짧습니다', '가볍습니다'],
-        correctIndex: 0,
-        explanation: 'Vế sau nói "cho tôi xem đôi rẻ hơn chút", nên vế trước là "quá đắt" (비쌉니다).',
-      },
-      {
-        id: 'tm1r-8',
-        section: 'reading',
-        prompt: '다음 글의 중심 생각으로 알맞은 것을 고르십시오.',
-        passage: '저는 한국 드라마를 자주 봅니다. 드라마를 보면 한국어 듣기 실력이 좋아집니다. 그리고 한국 문화도 배울 수 있습니다.',
-        options: [
-          '드라마를 보면 한국어와 문화를 배울 수 있습니다.',
-          '한국 드라마는 내용이 너무 어렵습니다.',
-          '주말마다 친구와 영화를 봅니다.',
-          '한국어 듣기 공부는 재미가 없습니다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Ý chính: Xem phim Hàn giúp cải thiện nghe tiếng Hàn và học văn hóa Hàn.',
-      },
-      {
-        id: 'tm1r-9',
-        section: 'reading',
-        prompt: '빈칸에 들어갈 알맞은 것을 고르십시오.',
-        passage: '밥을 먹기 ___ 손을 깨끗이 씻으세요.',
-        options: ['전에', '후에', '때문에', '동안에'],
-        correctIndex: 0,
-        explanation: 'Trước khi ăn cơm phải rửa tay: 먹기 전에.',
-      },
-      {
-        id: 'tm1r-10',
-        section: 'reading',
-        prompt: '다음 표지판의 뜻으로 알맞은 것을 고르십시오.',
-        passage: '[사진 촬영 금지]',
-        options: [
-          '여기에서 사진을 찍으면 안 됩니다.',
-          '여기에서 사진을 찍어 드립니다.',
-          '카메라를 여기에 놓으세요.',
-          '사진을 무료로 인화해 줍니다.',
-        ],
-        correctIndex: 0,
-        explanation: '사진 촬영 금지 = Cấm chụp ảnh tại đây.',
-      },
-      {
-        id: 'tm1r-11',
-        section: 'reading',
-        prompt: '밑줄 친 부분과 의미가 비슷한 것을 고르십시오.',
-        passage: '약속 시간에 늦어서 친구에게 [미안하다고] 말했습니다.',
-        options: ['죄송하다고', '고맙다고', '반갑다고', '괜찮다고'],
-        correctIndex: 0,
-        explanation: '미안하다 (xin lỗi) đồng nghĩa với 죄송하다 (xin lỗi trang trọng).',
-      },
-      {
-        id: 'tm1r-12',
-        section: 'reading',
-        prompt: '다음 글의 내용과 다른 것을 고르십시오.',
-        passage: '우리 집 근처에는 큰 공원이 있습니다. 저는 저녁을 먹은 후에 강아지와 함께 공원에서 산책을 합니다.',
-        options: [
-          '아침을 먹기 전에 산책을 합니다.',
-          '집 가까이에 큰 공원이 있습니다.',
-          '강아지를 데리고 공원에 갑니다.',
-          '저녁 식사 후에 산책합니다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Đoạn văn nói đi dạo sau bữa tối (저녁을 먹은 후에), không phải trước bữa sáng.',
-      },
-      {
-        id: 'tm1r-13',
-        section: 'reading',
-        prompt: '빈칸에 들어갈 알맞은 것을 고르십시오.',
-        passage: '내일 비가 ___ 집에 있을 거예요.',
-        options: ['오면', '와서', '오고', '오지만'],
-        correctIndex: 0,
-        explanation: 'Câu điều kiện giả định ("Nếu ngày mai trời mưa...") dùng "오면".',
-      },
-      {
-        id: 'tm1r-14',
-        section: 'reading',
-        prompt: '다음 순서대로 맞게 나열한 것을 고르십시오.',
-        passage: '(가) 그래서 병원에 가서 약을 탔습니다.\n(나) 어제부터 목이 아프고 열이 났습니다.\n(다) 약을 먹고 푹 쉬니까 지금은 괜찮습니다.',
-        options: [
-          '(나) - (가) - (다)',
-          '(가) - (나) - (다)',
-          '(나) - (다) - (가)',
-          '(다) - (나) - (가)',
-        ],
-        correctIndex: 0,
-        explanation: 'Trình tự hợp lý: Bị đau họng sốt (나) → đi bệnh viện lấy thuốc (가) → uống thuốc nghỉ ngơi nên giờ đã ổn (다).',
-      },
-      {
-        id: 'tm1r-15',
-        section: 'reading',
-        prompt: '이 글을 쓴 사람은 왜 기분이 좋습니까?',
-        passage: '지난주에 한국어 능력 시험을 봤습니다. 문제가 조금 어려웠지만 오늘 합격 소식을 들었습니다. 정말 기쁩니다.',
-        options: [
-          '시험에 합격했기 때문입니다.',
-          '문제가 아주 쉬웠기 때문입니다.',
-          '친구를 만났기 때문입니다.',
-          '한국에 여행을 가기 때문입니다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Người viết vui vì hôm nay nghe tin đỗ kỳ thi TOPIK (합격 소식을 들었습니다).',
-      },
-    ],
+    id: 't1l-c1',
+    audioText: '지금 몇 시예요? 네 시 삼십 분이에요.',
+    prompt: '다음을 듣고 알맞은 대답을 고르십시오.',
+    options: ['네, 지금 갑니다.', '네 시 삼십 분이에요.', '학교에 있어요.', '오늘이 월요일이에요.'],
+    correctIndex: 1,
+    explanation: 'Hỏi giờ (지금 몇 시예요?) → trả lời 4 giờ 30 phút (네 시 삼십 분이에요).',
   },
   {
-    id: 'topik1-listen-91',
-    title: 'TOPIK I — Nghe hiểu (Mô phỏng đề cũ Kỳ 91)',
-    subtitle: 'Bấm nghe đoạn thoại và chọn câu trả lời hoặc nội dung đúng',
-    levelLabel: 'TOPIK 1–2',
-    minLevel: 1,
-    durationMinutes: 15,
-    questions: [
-      {
-        id: 'tm1l-1',
-        section: 'listening',
-        audioText: '여보세요? 거기 서울 식당이지요?',
-        prompt: 'Nghe câu hỏi và chọn câu trả lời tiếp theo phù hợp nhất.',
-        options: [
-          '네, 그렇습니다. 무엇을 도와드릴까요?',
-          '아니요, 어제 먹었습니다.',
-          '네, 서울에 살고 있습니다.',
-          '네, 식당이 아주 큽니다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Khi nghe điện thoại hỏi "Alo, đó là quán ăn Seoul phải không?", đáp lại: "Vâng đúng rồi, tôi có thể giúp gì ạ?".',
-      },
-      {
-        id: 'tm1l-2',
-        section: 'listening',
-        audioText: '오늘 점심에 뭐 먹을까요?',
-        prompt: 'Nghe và chọn câu trả lời tiếp theo phù hợp nhất.',
-        options: [
-          '비빔밥이 어때요?',
-          '네, 맛있게 드세요.',
-          '12시에 먹었어요.',
-          '식당에서 만났어요.',
-        ],
-        correctIndex: 0,
-        explanation: 'Hỏi "Trưa nay ăn gì nhỉ?" → Gợi ý món: "Cơm trộn thì sao?".',
-      },
-      {
-        id: 'tm1l-3',
-        section: 'listening',
-        audioText: '이 사과 얼마예요?',
-        prompt: 'Nghe và chọn câu trả lời phù hợp nhất.',
-        options: [
-          '한 개에 천 원이에요.',
-          '사과가 아주 달아요.',
-          '시장에서 샀어요.',
-          '세 개 주세요.',
-        ],
-        correctIndex: 0,
-        explanation: 'Hỏi giá "Táo này bao nhiêu tiền?" → Trả lời giá: "1.000 won một quả".',
-      },
-      {
-        id: 'tm1l-4',
-        section: 'listening',
-        audioText: '남자: 손님, 여기서 뭘 찾으세요? 여자: 겨울에 입을 따뜻한 코트를 하나 사고 싶어요.',
-        prompt: '여기는 어디입니까? (Đây là đâu?)',
-        options: ['옷 가게', '서점', '약국', '우체국'],
-        correctIndex: 0,
-        explanation: 'Khách muốn mua áo khoác ấm mặc mùa đông (코트를 사고 싶어요) → Cửa hàng quần áo (옷 가게).',
-      },
-      {
-        id: 'tm1l-5',
-        section: 'listening',
-        audioText: '남자: 목이 많이 아프고 기침도 나요. 여자: 감기네요. 이 약을 하루에 세 번 식사 후에 드세요.',
-        prompt: '여자는 무슨 일을 합니까? (Người nữ làm nghề gì?)',
-        options: ['의사 / 약사', '요리사', '선생님', '운전기사'],
-        correctIndex: 0,
-        explanation: 'Chẩn đoán cảm cúm và kê thuốc uống 3 lần/ngày sau ăn → Bác sĩ / Dược sĩ.',
-      },
-      {
-        id: 'tm1l-6',
-        section: 'listening',
-        audioText: '남자: 주말에 보통 뭐 해요? 여자: 저는 집에서 음악을 듣거나 책을 읽어요.',
-        prompt: '여자는 주말에 무엇을 합니까?',
-        options: [
-          '집에서 음악을 듣거나 독서를 합니다.',
-          '주말마다 등산을 갑니다.',
-          '친구와 백화점에서 쇼핑합니다.',
-          '회사에서 야근을 합니다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Người nữ nói cuối tuần nghe nhạc hoặc đọc sách ở nhà.',
-      },
-      {
-        id: 'tm1l-7',
-        section: 'listening',
-        audioText: '남자: 몇 시에 만날까요? 여자: 두 시는 좀 빠르니까 세 시에 카페 앞에서 만나요.',
-        prompt: '두 사람은 몇 시에 만납니까?',
-        options: ['오후 3시', '오후 2시', '오전 10시', '오후 4시'],
-        correctIndex: 0,
-        explanation: '2 giờ hơi sớm nên hẹn gặp lúc 3 giờ (세 시에 만나요).',
-      },
-      {
-        id: 'tm1l-8',
-        section: 'listening',
-        audioText: '여자: 실례지만 시청에 가려면 몇 번 버스를 타야 해요? 남자: 길 건너편에서 402번 버스를 타세요.',
-        prompt: '남자는 여자에게 무엇을 알려 주었습니까?',
-        options: [
-          '타야 할 버스 번호와 정류장 위치',
-          '시청의 영업 시간',
-          '지하철 요금',
-          '택시 타는 방법',
-        ],
-        correctIndex: 0,
-        explanation: 'Người nam chỉ số xe buýt (402) và vị trí đón xe (bên kia đường).',
-      },
-      {
-        id: 'tm1l-9',
-        section: 'listening',
-        audioText: '남자: 어제 친구 생일 파티에 갔어요. 케이크도 먹고 노래도 불렀어요. 정말 즐거웠어요.',
-        prompt: '들은 내용과 같은 것을 고르십시오.',
-        options: [
-          '남자는 어제 생일 파티에서 즐거운 시간을 보냈습니다.',
-          '남자는 어제 집에서 혼자 있었습니다.',
-          '파티에서 영화를 보았습니다.',
-          '내일 친구의 생일 파티가 있습니다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Người nam đã đi tiệc sinh nhật bạn hôm qua, ăn bánh, hát và rất vui.',
-      },
-      {
-        id: 'tm1l-10',
-        section: 'listening',
-        audioText: '여자: 수진 씨, 내일 비가 온대요. 우산 꼭 챙기세요.',
-        prompt: '여자가 남자(수진)에게 한 말의 뜻은 무엇입니까?',
-        options: [
-          '내일 비 소식이 있으니 우산을 가져가라고 합니다.',
-          '오늘 우산을 빌려 달라고 합니다.',
-          '내일 날씨가 맑을 거라고 합니다.',
-          '우산을 새로 사자고 합니다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Nghe nói mai mưa (비가 온대요), nhắc nhớ mang theo ô (우산 꼭 챙기세요).',
-      },
-    ],
+    id: 't1l-c2',
+    audioText: '어제 무엇을 했어요? 도서관에서 책을 읽었어요.',
+    prompt: '여자는 어제 무엇을 했습니까?',
+    options: ['영화를 봤어요.', '친구를 만났어요.', '책을 읽었어요.', '운동을 했어요.'],
+    correctIndex: 2,
+    explanation: 'Đoạn nghe nói đã đọc sách ở thư viện (도서관에서 책을 읽었어요).',
   },
   {
-    id: 'topik2-read-83',
-    title: 'TOPIK II — Đọc hiểu Trung & Cao cấp (Mô phỏng Kỳ 83/91)',
-    subtitle: 'Điền ngữ pháp, tìm câu đồng nghĩa, phân tích đoạn văn xã hội & học thuật',
-    levelLabel: 'TOPIK 3–6',
-    minLevel: 3,
-    durationMinutes: 25,
-    questions: [
-      {
-        id: 'tm2r-1',
-        section: 'reading',
-        prompt: '( )에 들어갈 가장 알맞은 것을 고르십시오.',
-        passage: '밤새 폭설이 내리는 ( ) 출근길 교통이 크게 혼잡해졌다.',
-        options: ['바람에', '덕분에', '만큼', '김에'],
-        correctIndex: 0,
-        explanation: 'Nguyên nhân bất ngờ dẫn đến kết quả tiêu cực (tắc đường) dùng "는 바람에".',
-      },
-      {
-        id: 'tm2r-2',
-        section: 'reading',
-        prompt: '( )에 들어갈 가장 알맞은 것을 고르십시오.',
-        passage: '이 도시는 교통이 편리할 ( ) 공원도 많아서 살기 좋다.',
-        options: ['뿐만 아니라', '기는커녕', '에 불과하고', '을지언정'],
-        correctIndex: 0,
-        explanation: '"Không những... mà còn..." dùng "(으)ㄹ 뿐만 아니라".',
-      },
-      {
-        id: 'tm2r-3',
-        section: 'reading',
-        prompt: '밑줄 친 부분과 의미가 가장 비슷한 것을 고르십시오.',
-        passage: '건강을 유지하려면 규칙적으로 운동을 [해야만 한다].',
-        options: [
-          '할 수밖에 없다',
-          '할 필요가 있다',
-          '할 리가 없다',
-          '한 적이 있다',
-        ],
-        correctIndex: 1,
-        explanation: '"해야만 한다" (nhất định phải làm) gần nghĩa nhất với "할 필요가 있다" (cần phải làm).',
-      },
-      {
-        id: 'tm2r-4',
-        section: 'reading',
-        prompt: '다음 글의 주제로 가장 알맞은 것을 고르십시오.',
-        passage: '최근 1인 가구가 급증하면서 소포장 식료품과 간편식의 매출이 크게 늘고 있다. 유통 업계도 이에 맞추어 소량 상품 개발에 집중하는 추세이다.',
-        options: [
-          '1인 가구 증가에 따른 소비 및 유통 변화',
-          '대형 마트의 가격 할인 경쟁',
-          '전통 시장 활성화 방안',
-          '건강한 식습관의 중요성',
-        ],
-        correctIndex: 0,
-        explanation: 'Đoạn văn nói về sự gia tăng hộ 1 người dẫn đến tăng doanh số đồ đóng gói nhỏ và thay đổi của ngành phân phối.',
-      },
-      {
-        id: 'tm2r-5',
-        section: 'reading',
-        prompt: '다음 글의 내용과 같은 것을 고르십시오.',
-        passage: '종이책 판매량은 감소하고 있지만 전자책과 오디오북 시장은 해마다 성장하고 있다. 특히 출퇴근 시간을 활용해 오디오북을 듣는 직장인이 많아졌다.',
-        options: [
-          '오디오북을 이용하는 직장인이 늘고 있다.',
-          '종이책 판매량이 매년 급증하고 있다.',
-          '전자책 시장은 점차 축소되고 있다.',
-          '직장인들은 오디오북보다 종이책을 선호한다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Câu cuối ghi rõ ngày càng nhiều nhân viên văn phòng nghe audiobook trong lúc đi làm/tan làm.',
-      },
-      {
-        id: 'tm2r-6',
-        section: 'reading',
-        prompt: '( )에 들어갈 가장 알맞은 것을 고르십시오.',
-        passage: '아무리 사소한 약속( ) 한 번 한 약속은 반드시 지켜야 신뢰를 얻을 수 있다.',
-        options: ['이라도', '이라면', '인데도', '이기에'],
-        correctIndex: 0,
-        explanation: '"Cho dù là lời hứa nhỏ nhặt đi nữa" dùng "N + (이)라도".',
-      },
-      {
-        id: 'tm2r-7',
-        section: 'reading',
-        prompt: '다음 글의 중심 생각으로 알맞은 것을 고르십시오.',
-        passage: '실패를 두려워하여 새로운 도전을 피하면 발전할 수 없다. 실패는 끝이 아니라 더 나은 결과를 만들기 위한 소중한 과정이기 때문이다.',
-        options: [
-          '실패를 두려워하지 말고 도전해야 성장할 수 있다.',
-          '실패하지 않으려면 안전한 일만 선택해야 한다.',
-          '성공한 사람들은 한 번도 실패한 적이 없다.',
-          '결과보다 계획의 완벽함이 더 중요하다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Thông điệp chính: Đừng sợ thất bại mà hãy thử thách vì thất bại là quá trình quý giá để phát triển.',
-      },
-      {
-        id: 'tm2r-8',
-        section: 'reading',
-        prompt: '( )에 들어갈 가장 알맞은 것을 고르십시오.',
-        passage: '인공지능 기술의 발전은 우리 생활을 편리하게 해 주는 ( ) 일자리 감소에 대한 우려도 낳고 있다.',
-        options: ['반면에', '탓에', '덕분에', '바람에'],
-        correctIndex: 0,
-        explanation: 'Hai mặt đối lập (tiện lợi >< lo ngại mất việc) dùng "는 반면에".',
-      },
-      {
-        id: 'tm2r-9',
-        section: 'reading',
-        prompt: '다음 글에서 필자가 강조하는 바는 무엇입니까?',
-        passage: '환경 보호는 거창한 정책만으로 이루어지지 않는다. 일회용 컵 사용을 줄이고 분리수거를 철저히 하는 등 개인의 작은 실천이 모일 때 비로소 큰 변화를 만들 수 있다.',
-        options: [
-          '환경 보호를 위해서는 개인의 일상적 실천이 중요하다.',
-          '정부의 강력한 법적 규제가 가장 시급하다.',
-          '일회용품 생산을 전면 중단해야 한다.',
-          '개인의 노력만으로는 환경을 바꿀 수 없다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Tác giả nhấn mạnh hành động nhỏ hằng ngày của mỗi cá nhân tích tụ lại mới tạo ra thay đổi lớn.',
-      },
-      {
-        id: 'tm2r-10',
-        section: 'reading',
-        prompt: '( )에 들어갈 가장 알맞은 것을 고르십시오.',
-        passage: '성별과 나이를 ( ) 누구나 자유롭게 의견을 제시할 수 있는 열린 토론회를 개최한다.',
-        options: ['막론하고', '비롯하여', '불구하고', '제외하고'],
-        correctIndex: 0,
-        explanation: '"Không phân biệt / bất kể giới tính và tuổi tác" dùng "을/를 막론하고".',
-      },
-      {
-        id: 'tm2r-11',
-        section: 'reading',
-        prompt: '다음 글의 내용과 일치하는 것을 고르십시오.',
-        passage: '수면이 부족하면 집중력이 떨어질 뿐만 아니라 면역력도 약해진다. 전문가들은 성인의 경우 하루 7~8시간 정도의 충분한 수면을 취할 것을 권장한다.',
-        options: [
-          '성인은 하루 7~8시간 자는 것이 바람직하다.',
-          '잠이 부족해도 면역력에는 영향이 없다.',
-          '수면 시간은 집중력과 관련이 없다.',
-          '전문가들은 하루 5시간 수면을 추천한다.',
-        ],
-        correctIndex: 0,
-        explanation: 'Chuyên gia khuyến nghị người trưởng thành ngủ đủ 7–8 tiếng mỗi ngày.',
-      },
-      {
-        id: 'tm2r-12',
-        section: 'reading',
-        prompt: '( )에 들어갈 가장 알맞은 것을 고르십시오.',
-        passage: '준비가 부족한 상태에서 무리하게 사업을 확장하다가는 큰 손실을 입기 ( ).',
-        options: ['십상이다', '따름이다', '만하다', '척한다'],
-        correctIndex: 0,
-        explanation: 'Rất dễ dẫn đến hậu quả xấu (chịu tổn thất lớn) dùng "기 십상이다".',
-      },
-    ],
+    id: 't1l-c3',
+    audioText: '이 사과 얼마예요? 한 개에 천 원이에요.',
+    prompt: '여기는 어디입니까?',
+    options: ['병원', '과일 가게', '우체국', '은행'],
+    correctIndex: 1,
+    explanation: 'Hỏi giá táo (이 사과 얼마예요?) → ở cửa hàng hoa quả (과일 가게).',
+  },
+  {
+    id: 't1l-c4',
+    audioText: '주말에 보통 뭐 해요? 집에서 요리하거나 청소해요.',
+    prompt: '남자는 주말에 무엇을 합니까?',
+    options: ['등산을 해요.', '요리와 청소를 해요.', '여행을 가요.', '회사에 가요.'],
+    correctIndex: 1,
+    explanation: 'Cuối tuần thường nấu ăn hoặc dọn dẹp ở nhà.',
+  },
+  {
+    id: 't1l-c5',
+    audioText: '손님, 여기서 드실 거예요? 아니요, 포장해 주세요.',
+    prompt: '대화의 내용과 같은 것을 고르십시오.',
+    options: ['손님은 식당에서 먹습니다.', '손님은 음식을 포장합니다.', '손님은 커피를 주문합니다.', '식당이 문을 닫았습니다.'],
+    correctIndex: 1,
+    explanation: '포장해 주세요 = gói mang về.',
   },
 ];
+
+const TOPIK1_CURATED_READING: Omit<TopikMcqQuestion, 'number' | 'kind' | 'section' | 'points'>[] = [
+  {
+    id: 't1r-c1',
+    passage: '저는 매일 아침 공원에서 달립니다. 주말에는 친구와 축구를 합니다.',
+    prompt: '무엇에 대한 이야기입니까?',
+    options: ['운동', '음식', '날씨', '쇼핑'],
+    correctIndex: 0,
+    explanation: 'Chạy bộ và đá bóng thuộc chủ đề Thể thao/Vận động (운동).',
+  },
+  {
+    id: 't1r-c2',
+    passage: '[박물관 안내]\n• 여는 시간: 09:00 ~ 18:00\n• 쉬는 날: 매주 월요일\n• 입장료: 무료',
+    prompt: '다음 안내문의 내용과 같은 것을 고르십시오.',
+    options: [
+      '월요일에는 박물관에 갈 수 없습니다.',
+      '박물관은 밤 9시까지 엽니다.',
+      '입장료를 내야 들어갈 수 있습니다.',
+      '일요일에는 박물관이 쉽니다.',
+    ],
+    correctIndex: 0,
+    explanation: 'Nghỉ thứ Hai hằng tuần (매주 월요일).',
+  },
+  {
+    id: 't1r-c3',
+    passage: '밥을 먹기 ___ 손을 깨끗이 씻으세요.',
+    prompt: '빈칸에 들어갈 알맞은 것을 고르십시오.',
+    options: ['전에', '후에', '때문에', '동안에'],
+    correctIndex: 0,
+    explanation: 'Trước khi ăn cơm: 먹기 전에.',
+  },
+  {
+    id: 't1r-c4',
+    passage: '[사진 촬영 금지]',
+    prompt: '다음 표지판의 뜻으로 알맞은 것을 고르십시오.',
+    options: [
+      '여기에서 사진을 찍으면 안 됩니다.',
+      '여기에서 사진을 찍어 드립니다.',
+      '카메라를 여기에 놓으세요.',
+      '사진을 무료로 인화해 줍니다.',
+    ],
+    correctIndex: 0,
+    explanation: '사진 촬영 금지 = Cấm chụp ảnh.',
+  },
+  {
+    id: 't1r-c5',
+    passage: '약속 시간에 늦어서 친구에게 [미안하다고] 말했습니다.',
+    prompt: '밑줄 친 부분과 의미가 비슷한 것을 고르십시오.',
+    options: ['죄송하다고', '고맙다고', '반갑다고', '괜찮다고'],
+    correctIndex: 0,
+    explanation: '미안하다 đồng nghĩa với 죄송하다.',
+  },
+];
+
+const TOPIK2_WRITING_QUESTIONS: TopikWritingQuestion[] = [
+  {
+    id: 't2w-51',
+    number: 51,
+    kind: 'writing',
+    section: 'writing',
+    prompt: '다음 글을 읽고 ( ㄱ )과 ( ㄴ )에 들어갈 말을 각각 한 문장으로 쓰십시오. (10점)',
+    passage:
+      '제목: 동아리 회원 모집 안내\n한국어 회화 동아리에서 새 회원을 모집합니다. 한국어 실력을 (   ㄱ   ) 누구나 신청할 수 있습니다. 매주 수요일 오후 5시에 학생회관 2층에서 모입니다. 관심 있는 분은 이메일로 (   ㄴ   ).',
+    minChars: 10,
+    maxChars: 80,
+    points: 10,
+    modelAnswer: 'ㄱ: 키우고 싶은 분이라면 / 늘리고 싶은 학생은\nㄴ: 신청해 주시기 바랍니다 / 연락해 주십시오',
+    rubricHint: 'Cần dùng đúng văn phong thông báo -(으)ㅂ시오 / -기 바랍니다 và ngữ pháp điều kiện -(으)면.',
+  },
+  {
+    id: 't2w-52',
+    number: 52,
+    kind: 'writing',
+    section: 'writing',
+    prompt: '다음 글을 읽고 ( ㄱ )과 ( ㄴ )에 들어갈 말을 각각 한 문장으로 쓰십시오. (10점)',
+    passage:
+      '사람들은 스트레스를 받을 때 단 음식을 찾곤 한다. 단 음식을 먹으면 기분이 좋아지기 때문이다. 하지만 단 음식을 너무 많이 먹으면 오히려 건강에 해로울 수 있다. 따라서 스트레스를 풀 때는 음식에만 의존하기보다 운동을 하거나 충분한 휴식을 (   ㄱ   ). 건강한 생활 습관이 결국 스트레스를 (   ㄴ   ).',
+    minChars: 10,
+    maxChars: 80,
+    points: 10,
+    modelAnswer: 'ㄱ: 취하는 것이 좋다\nㄴ: 줄이는 데 도움이 된다 / 해소해 준다',
+    rubricHint: 'Văn phong viết báo cáo/nghị luận thể -다/-는다, dùng cấu trúc khuyên -(으)ㄴ/는 것이 좋다.',
+  },
+  {
+    id: 't2w-53',
+    number: 53,
+    kind: 'writing',
+    section: 'writing',
+    prompt: '다음을 참고하여 "서울시 1인 가구 변화 및 주요 원인"에 대한 글을 200~300자로 쓰십시오. (30점)',
+    passage:
+      '[자료 요약]\n• 1인 가구 비율: 2015년 27% → 2020년 33% → 2025년 38%\n• 주요 원인: 비혼·만혼 증가(42%), 직장·학업으로 인한 독립(35%), 고령화(23%)\n• 향후 전망: 소형 주택 및 1인 맞춤형 서비스 수요 지속 증가 예상',
+    minChars: 180,
+    maxChars: 320,
+    points: 30,
+    modelAnswer:
+      '서울시의 1인 가구 비율이 꾸준히 증가하고 있는 것으로 나타났다. 2015년 27%였던 1인 가구 비율은 2020년 33%로 늘었으며, 2025년에는 38%에 달했다. 이러한 변화의 가장 큰 원인은 비혼 및 만혼의 증가(42%)이며, 직장이나 학업으로 인한 독립(35%)과 고령화(23%)가 그 뒤를 이었다. 이에 따라 앞으로 소형 주택과 1인 맞춤형 서비스에 대한 수요가 지속적으로 증가할 것으로 전망된다.',
+    rubricHint: 'Nêu đủ số liệu tăng theo năm, xếp hạng nguyên nhân, dự báo xu hướng bằng thể -다/-는 것으로 나타났다.',
+  },
+  {
+    id: 't2w-54',
+    number: 54,
+    kind: 'writing',
+    section: 'writing',
+    prompt:
+      '현대 사회에서 인공지능(AI) 기술이 빠르게 발전하면서 일상생활과 직업 세계에 큰 변화를 가져오고 있습니다. 아래 내용을 중심으로 "인공지능 시대의 긍정적 영향과 과제"에 대해 600~700자로 자신의 생각을 쓰십시오. (50점)',
+    passage:
+      '1. 인공지능 기술이 우리 생활에 주는 편리함은 무엇인가?\n2. 인공지능의 확산으로 인해 발생할 수 있는 문제점은 무엇인가?\n3. 인공지능과 공존하기 위해 개인과 사회는 어떤 노력을 해야 하는가?',
+    minChars: 550,
+    maxChars: 750,
+    points: 50,
+    modelAnswer:
+      '현대 사회에서 인공지능 기술은 산업 전반과 일상생활에 혁신적인 변화를 일으키고 있다. 먼저 인공지능은 반복적인 업무를 자동화하고 방대한 데이터를 신속하게 분석함으로써 업무 효율성을 크게 높여 준다. 또한 번역, 의료 진단, 맞춤형 교육 등 다양한 분야에서 인간에게 높은 편리함을 제공한다. 그러나 이러한 발전의 이면에는 여러 문제점도 존재한다. 단순 노동뿐만 아니라 일부 전문직까지 대체되면서 일자리 감소에 대한 불안이 커지고 있으며, 개인정보 유출이나 알고리즘의 편향성과 같은 윤리적 문제도 심각하게 대두되고 있다. 따라서 인공지능 시대에 성공적으로 적응하기 위해서는 개인과 사회 모두의 노력이 필요하다. 개인은 창의성과 공감 능력처럼 인공지능이 대체하기 어려운 역량을 길러야 하며, 사회는 법적·윤리적 규제를 마련하고 재교육 프로그램을 확대해야 한다. 결국 기술의 발전과 인간의 가치가 조화를 이룰 때 비로소 건강한 미래 사회로 나아갈 수 있을 것이다.',
+    rubricHint: 'Đủ 3 luận điểm (lợi ích, vấn đề, giải pháp cá nhân & xã hội), bố cục 3-4 đoạn, văn phong -(으)ㄴ/는다.',
+  },
+];
+
+function buildTopik1Exam(): TopikMockExam {
+  const curatedListen: TopikMcqQuestion[] = TOPIK1_CURATED_LISTENING.map((q, idx) => ({
+    ...q,
+    number: idx + 1,
+    kind: 'mcq',
+    section: 'listening',
+    points: 3,
+  }));
+  const generatedListen = buildVocabMcqPool('t1-gen', 'listening', 1, 2, 25, 6, 3);
+  const listeningQuestions: TopikMcqQuestion[] = [...curatedListen, ...generatedListen].map((q, idx) => ({
+    ...q,
+    number: idx + 1,
+    points: idx < 20 ? 3 : 4, // 20*3 + 10*4 = 100 điểm
+  }));
+
+  const curatedRead: TopikMcqQuestion[] = TOPIK1_CURATED_READING.map((q, idx) => ({
+    ...q,
+    number: idx + 31,
+    kind: 'mcq',
+    section: 'reading',
+    points: 2,
+  }));
+  const genReadVocab = buildVocabMcqPool('t1-gen', 'reading', 1, 2, 20, 36, 2);
+  const genReadGrammar = buildGrammarMcqPool('t1-gen', 1, 2, 15, 56, 3);
+  const readingQuestions: TopikMcqQuestion[] = [...curatedRead, ...genReadVocab, ...genReadGrammar].map((q, idx) => ({
+    ...q,
+    number: 31 + idx,
+    points: idx < 20 ? 2 : 3, // 20*2 + 20*3 = 100 điểm
+  }));
+
+  return {
+    id: 'topik1-full',
+    title: 'TOPIK I — Đề thi hoàn chỉnh (70 câu)',
+    subtitle: 'Mô phỏng chuẩn kỳ thi thật: Tiết 1 Nghe (30 câu) → Tiết 2 Đọc (40 câu)',
+    levelLabel: 'TOPIK 1–2',
+    minLevel: 1,
+    totalPoints: 200,
+    durationMinutes: 100,
+    sections: [
+      {
+        id: 't1-listening',
+        kind: 'listening',
+        title: 'Tiết 1 · Nghe hiểu (듣기)',
+        durationMinutes: 40,
+        maxPoints: 100,
+        questions: listeningQuestions,
+      },
+      {
+        id: 't1-reading',
+        kind: 'reading',
+        title: 'Tiết 2 · Đọc hiểu (읽기)',
+        durationMinutes: 60,
+        maxPoints: 100,
+        questions: readingQuestions,
+      },
+    ],
+  };
+}
+
+function buildTopik2Exam(): TopikMockExam {
+  const listeningQuestions: TopikMcqQuestion[] = buildVocabMcqPool(
+    't2-gen',
+    'listening',
+    3,
+    6,
+    50,
+    1,
+    2
+  ).map((q, idx) => ({
+    ...q,
+    number: idx + 1,
+    points: 2, // 50 * 2 = 100 điểm
+  }));
+
+  const genReadVocab = buildVocabMcqPool('t2-gen', 'reading', 3, 6, 25, 1, 2);
+  const genReadGrammar = buildGrammarMcqPool('t2-gen', 3, 6, 25, 26, 2);
+  const readingQuestions: TopikMcqQuestion[] = [...genReadVocab, ...genReadGrammar].map((q, idx) => ({
+    ...q,
+    number: idx + 1,
+    points: 2, // 50 * 2 = 100 điểm
+  }));
+
+  return {
+    id: 'topik2-full',
+    title: 'TOPIK II — Đề thi hoàn chỉnh (104 câu)',
+    subtitle: 'Chuẩn 3 kỹ năng: Nghe (50 câu) → Viết (51–54, AI chấm) → Đọc (50 câu)',
+    levelLabel: 'TOPIK 3–6',
+    minLevel: 3,
+    totalPoints: 300,
+    durationMinutes: 180,
+    sections: [
+      {
+        id: 't2-listening',
+        kind: 'listening',
+        title: 'Tiết 1 · Nghe hiểu (듣기)',
+        durationMinutes: 60,
+        maxPoints: 100,
+        questions: listeningQuestions,
+      },
+      {
+        id: 't2-writing',
+        kind: 'writing',
+        title: 'Tiết 1 · Viết (쓰기 51–54)',
+        durationMinutes: 50,
+        maxPoints: 100,
+        questions: TOPIK2_WRITING_QUESTIONS,
+      },
+      {
+        id: 't2-reading',
+        kind: 'reading',
+        title: 'Tiết 2 · Đọc hiểu (읽기)',
+        durationMinutes: 70,
+        maxPoints: 100,
+        questions: readingQuestions,
+      },
+    ],
+  };
+}
+
+export const TOPIK_MOCK_EXAMS: TopikMockExam[] = [buildTopik1Exam(), buildTopik2Exam()];

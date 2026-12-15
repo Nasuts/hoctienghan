@@ -1,4 +1,6 @@
-export type TabId = 'alphabet' | 'write' | 'builder' | 'vocab' | 'review';
+export type TabId = 'learn' | 'dictionary' | 'topik' | 'review';
+
+export type LearnSubTab = 'vocab' | 'grammar' | 'alphabet' | 'write' | 'builder';
 
 export type TopikLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
