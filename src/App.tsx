@@ -88,7 +88,7 @@ export default function App() {
         <div className="app-header-top">
           <div className="app-brand">
             <img
-              src="./icon.svg"
+              src="./icon.svg?v=6"
               alt=""
               width={34}
               height={34}
