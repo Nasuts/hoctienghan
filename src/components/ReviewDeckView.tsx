@@ -26,6 +26,7 @@ import { CardAnchors } from './review/CardAnchors';
 import { ChoiceQuestion } from './review/ChoiceQuestion';
 import { HintLadder } from './review/HintLadder';
 import { JamoBuildQuestion } from './review/JamoBuildQuestion';
+import { ModernSelect } from './ModernSelect';
 import { PaperPracticeStep } from './review/PaperPracticeStep';
 
 export interface ReviewDeckViewProps {
@@ -766,19 +767,16 @@ export function ReviewDeckView({
                 <label htmlFor="review-topic-select" style={{ fontSize: '0.88rem', fontWeight: 700 }}>
                   Chủ đề:
                 </label>
-                <select
+                <ModernSelect
                   id="review-topic-select"
-                  className="modern-select"
+                  ariaLabel="Chọn chủ đề ôn tập"
                   value={activeTopic}
-                  onChange={(e) => setSelectedTopic(e.target.value)}
-                >
-                  <option value="all">Tất cả chủ đề ({reviewDeck.length})</option>
-                  {topics.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedTopic}
+                  options={[
+                    { value: 'all', label: `Tất cả chủ đề (${reviewDeck.length})` },
+                    ...topics.map((t) => ({ value: t, label: t })),
+                  ]}
+                />
               </div>
             )}
 
@@ -786,19 +784,16 @@ export function ReviewDeckView({
               <label htmlFor="review-limit-select" style={{ fontSize: '0.88rem', fontWeight: 700 }}>
                 Số từ mỗi lượt:
               </label>
-              <select
+              <ModernSelect
                 id="review-limit-select"
-                className="modern-select"
-                value={sessionLimit}
-                onChange={(e) => setSessionLimit(Number(e.target.value))}
-              >
-                {[5, 10, 12, 20, 30].map((n) => (
-                  <option key={n} value={n}>
-                    {n} từ
-                  </option>
-                ))}
-                <option value={0}>Tất cả ({filteredDeckCount} từ)</option>
-              </select>
+                ariaLabel="Số từ mỗi lượt"
+                value={String(sessionLimit)}
+                onChange={(val) => setSessionLimit(Number(val))}
+                options={[
+                  ...[5, 10, 12, 20, 30].map((n) => ({ value: String(n), label: `${n} từ` })),
+                  { value: '0', label: `Tất cả (${filteredDeckCount} từ)` },
+                ]}
+              />
             </div>
           </div>
         )}

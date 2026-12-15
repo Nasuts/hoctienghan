@@ -14,6 +14,7 @@ import { TOPIC_LEVEL_MAP, VOCAB_ITEMS, VOCAB_TOPICS } from '../data/vocab';
 import type { TopikLevel } from '../types/learning';
 import { speakKorean } from '../utils/speech';
 import { HighlightedExample } from './HighlightedExample';
+import { ModernSelect } from './ModernSelect';
 
 const TODAY_TOPIC_STORAGE_KEY = 'hangul_studio_today_topic_v1';
 
@@ -128,28 +129,29 @@ export function VocabView({
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 200px', minWidth: 0 }}>
           <Calendar size={17} aria-hidden="true" style={{ color: 'var(--color-primary-dark)', flexShrink: 0 }} />
-          <select
+          <ModernSelect
             id="today-topic-select"
-            aria-label="Chọn chủ đề từ vựng"
-            className="modern-select"
+            ariaLabel="Chọn chủ đề từ vựng"
             value={activeTopicFilter}
-            onChange={(e) => {
-              const val = e.target.value;
+            onChange={(val) => {
               if (val === 'all') {
                 handleSelectTopic('all');
               } else {
                 handleSetTodayTopic(val);
               }
             }}
-            style={{ flex: 1, minWidth: 0 }}
-          >
-            <option value="all">Tất cả lộ trình 1→{targetTopik} ({roadmapVocabItems.length} từ)</option>
-            {availableTopics.map((t) => (
-              <option key={t} value={t}>
-                [T{TOPIC_LEVEL_MAP[t] ?? 1}] {t}
-              </option>
-            ))}
-          </select>
+            options={[
+              {
+                value: 'all',
+                label: `Tất cả lộ trình 1→${targetTopik} (${roadmapVocabItems.length} từ)`,
+              },
+              ...availableTopics.map((t) => ({
+                value: t,
+                label: t,
+                badge: `T${TOPIC_LEVEL_MAP[t] ?? 1}`,
+              })),
+            ]}
+          />
         </div>
 
         {activeTopicFilter !== 'all' && (

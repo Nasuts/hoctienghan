@@ -14,6 +14,7 @@ import { AlphabetView } from './components/AlphabetView';
 import { BuilderView } from './components/BuilderView';
 import { DictionaryView } from './components/DictionaryView';
 import { GrammarView } from './components/GrammarView';
+import { ModernSelect } from './components/ModernSelect';
 import { ReviewDeckView } from './components/ReviewDeckView';
 import { SpeakingView } from './components/SpeakingView';
 import { TopikMockExamView } from './components/TopikMockExamView';
@@ -102,19 +103,19 @@ export default function App() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
-            <select
+            <ModernSelect
               id="target-topik-select"
-              aria-label="Chọn mục tiêu TOPIK"
-              className="modern-select modern-select-pill"
-              value={targetTopik}
-              onChange={(e) => setTargetTopik(Number(e.target.value) as TopikLevel)}
-            >
-              {[1, 2, 3, 4, 5, 6].map((lvl) => (
-                <option key={lvl} value={lvl}>
-                  TOPIK {lvl}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Chọn mục tiêu TOPIK"
+              variant="pill"
+              align="right"
+              value={String(targetTopik)}
+              onChange={(val) => setTargetTopik(Number(val) as TopikLevel)}
+              options={[1, 2, 3, 4, 5, 6].map((lvl) => ({
+                value: String(lvl),
+                label: `TOPIK ${lvl}`,
+                badge: `T${lvl}`,
+              }))}
+            />
 
             <span
               className="badge badge-primary"
