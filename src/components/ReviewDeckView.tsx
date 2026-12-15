@@ -768,16 +768,9 @@ export function ReviewDeckView({
                 </label>
                 <select
                   id="review-topic-select"
+                  className="modern-select"
                   value={activeTopic}
                   onChange={(e) => setSelectedTopic(e.target.value)}
-                  style={{
-                    padding: '8px 12px',
-                    borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--color-border-strong)',
-                    background: 'var(--color-surface)',
-                    fontWeight: 600,
-                    minHeight: 42,
-                  }}
                 >
                   <option value="all">Tất cả chủ đề ({reviewDeck.length})</option>
                   {topics.map((t) => (
@@ -795,16 +788,9 @@ export function ReviewDeckView({
               </label>
               <select
                 id="review-limit-select"
+                className="modern-select"
                 value={sessionLimit}
                 onChange={(e) => setSessionLimit(Number(e.target.value))}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--color-border-strong)',
-                  background: 'var(--color-surface)',
-                  fontWeight: 600,
-                  minHeight: 42,
-                }}
               >
                 {[5, 10, 12, 20, 30].map((n) => (
                   <option key={n} value={n}>

@@ -5,16 +5,17 @@ import {
   BookOpen,
   FileCheck2,
   GraduationCap,
+  Mic,
   PenLine,
   RotateCcw,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import { AlphabetView } from './components/AlphabetView';
 import { BuilderView } from './components/BuilderView';
 import { DictionaryView } from './components/DictionaryView';
 import { GrammarView } from './components/GrammarView';
 import { ReviewDeckView } from './components/ReviewDeckView';
+import { SpeakingView } from './components/SpeakingView';
 import { TopikMockExamView } from './components/TopikMockExamView';
 import { VocabView } from './components/VocabView';
 import { WriteView } from './components/WriteView';
@@ -35,6 +36,7 @@ const NAV_TABS: { id: TabId; label: string; shortLabel: string; Icon: typeof Boo
 const LEARN_SUBTABS: { id: LearnSubTab; label: string; Icon: typeof BookOpen }[] = [
   { id: 'vocab', label: 'Từ vựng', Icon: GraduationCap },
   { id: 'grammar', label: 'Ngữ pháp', Icon: BookMarked },
+  { id: 'speaking', label: 'Luyện nói', Icon: Mic },
   { id: 'alphabet', label: 'Chữ cái', Icon: BookOpen },
   { id: 'write', label: 'Tập viết', Icon: PenLine },
   { id: 'builder', label: 'Ghép vần', Icon: Blocks },
@@ -43,7 +45,6 @@ const LEARN_SUBTABS: { id: LearnSubTab; label: string; Icon: typeof BookOpen }[]
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('learn');
   const [learnSubTab, setLearnSubTab] = useState<LearnSubTab>('vocab');
-  const [goalPickerOpen, setGoalPickerOpen] = useState(false);
   const [writeTarget, setWriteTarget] = useState<string | undefined>(undefined);
   const [dictInitialQuery, setDictInitialQuery] = useState<string | undefined>(undefined);
 
@@ -101,17 +102,19 @@ export default function App() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
-            <button
-              type="button"
-              className="goal-chip-btn"
-              onClick={() => setGoalPickerOpen((prev) => !prev)}
-              aria-expanded={goalPickerOpen}
+            <select
+              id="target-topik-select"
               aria-label="Chọn mục tiêu TOPIK"
+              className="modern-select modern-select-pill"
+              value={targetTopik}
+              onChange={(e) => setTargetTopik(Number(e.target.value) as TopikLevel)}
             >
-              <Sparkles size={13} aria-hidden="true" />
-              <span>TOPIK {targetTopik}</span>
-              <span style={{ opacity: 0.7 }}>{goalPickerOpen ? '▴' : '▾'}</span>
-            </button>
+              {[1, 2, 3, 4, 5, 6].map((lvl) => (
+                <option key={lvl} value={lvl}>
+                  TOPIK {lvl}
+                </option>
+              ))}
+            </select>
 
             <span
               className="badge badge-primary"
@@ -123,52 +126,12 @@ export default function App() {
             </span>
           </div>
         </div>
-
-        {goalPickerOpen && (
-          <div className="goal-picker-bar" role="group" aria-label="Chọn cấp độ mục tiêu TOPIK">
-            {([1, 2, 3, 4, 5, 6] as TopikLevel[]).map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                className={`goal-level-pill ${targetTopik === lvl ? 'is-active' : ''}`}
-                onClick={() => {
-                  setTargetTopik(lvl);
-                  setGoalPickerOpen(false);
-                }}
-              >
-                T{lvl}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <nav className="app-nav" aria-label="Điều hướng chính">
-          {NAV_TABS.map(({ id, label, shortLabel, Icon }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                className={`nav-tab-btn ${active ? 'is-active' : ''}`}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => setActiveTab(id)}
-              >
-                <Icon size={18} aria-hidden="true" />
-                <span className="nav-label-full">{label}</span>
-                <span className="nav-label-short">{shortLabel}</span>
-                {id === 'review' && (
-                  <span className="nav-tab-badge">{reviewDeck.length}</span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
       </header>
 
       <main>
         {activeTab === 'learn' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div className="chip-strip" role="tablist" aria-label="Phân mục học tập">
+            <div className="learn-subnav-grid" role="tablist" aria-label="Phân mục học tập">
               {LEARN_SUBTABS.map(({ id, label, Icon }) => {
                 const active = learnSubTab === id;
                 return (
@@ -177,7 +140,7 @@ export default function App() {
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    className={`btn btn-pill ${active ? 'is-active' : ''}`}
+                    className={`learn-subnav-btn ${active ? 'is-active' : ''}`}
                     onClick={() => setLearnSubTab(id)}
                   >
                     <Icon size={15} aria-hidden="true" />
@@ -199,6 +162,8 @@ export default function App() {
             )}
 
             {learnSubTab === 'grammar' && <GrammarView targetTopik={targetTopik} />}
+
+            {learnSubTab === 'speaking' && <SpeakingView targetTopik={targetTopik} />}
 
             {learnSubTab === 'alphabet' && (
               <AlphabetView
@@ -252,6 +217,28 @@ export default function App() {
           />
         )}
       </main>
+
+      <nav className="app-nav no-print" aria-label="Điều hướng chính">
+        {NAV_TABS.map(({ id, label, shortLabel, Icon }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`nav-tab-btn ${active ? 'is-active' : ''}`}
+              aria-current={active ? 'page' : undefined}
+              onClick={() => setActiveTab(id)}
+            >
+              <Icon size={18} aria-hidden="true" />
+              <span className="nav-label-full">{label}</span>
+              <span className="nav-label-short">{shortLabel}</span>
+              {id === 'review' && (
+                <span className="nav-tab-badge">{reviewDeck.length}</span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
