@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import {
   Blocks,
   BookMarked,
@@ -10,20 +10,21 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react';
-import { AlphabetView } from './components/AlphabetView';
-import { BuilderView } from './components/BuilderView';
-import { DictionaryView } from './components/DictionaryView';
-import { GrammarView } from './components/GrammarView';
 import { ModernSelect } from './components/ModernSelect';
-import { ReviewDeckView } from './components/ReviewDeckView';
-import { SpeakingView } from './components/SpeakingView';
-import { TopikMockExamView } from './components/TopikMockExamView';
-import { VocabView } from './components/VocabView';
-import { WriteView } from './components/WriteView';
 import { HANGUL_CHARS } from './data/hangul';
 import { VOCAB_ITEMS } from './data/vocab';
 import { useLearningStore } from './store/useLearningStore';
 import type { LearnSubTab, TabId, TopikLevel } from './types/learning';
+
+const AlphabetView = lazy(() => import('./components/AlphabetView').then((m) => ({ default: m.AlphabetView })));
+const BuilderView = lazy(() => import('./components/BuilderView').then((m) => ({ default: m.BuilderView })));
+const DictionaryView = lazy(() => import('./components/DictionaryView').then((m) => ({ default: m.DictionaryView })));
+const GrammarView = lazy(() => import('./components/GrammarView').then((m) => ({ default: m.GrammarView })));
+const ReviewDeckView = lazy(() => import('./components/ReviewDeckView').then((m) => ({ default: m.ReviewDeckView })));
+const SpeakingView = lazy(() => import('./components/SpeakingView').then((m) => ({ default: m.SpeakingView })));
+const TopikMockExamView = lazy(() => import('./components/TopikMockExamView').then((m) => ({ default: m.TopikMockExamView })));
+const VocabView = lazy(() => import('./components/VocabView').then((m) => ({ default: m.VocabView })));
+const WriteView = lazy(() => import('./components/WriteView').then((m) => ({ default: m.WriteView })));
 
 const TOTAL_LEARNING_ITEMS = HANGUL_CHARS.length + VOCAB_ITEMS.length;
 
@@ -130,7 +131,8 @@ export default function App() {
       </header>
 
       <main>
-        {activeTab === 'learn' && (
+        <Suspense fallback={<div className="card" style={{ textAlign: 'center', padding: 24 }}>Đang tải...</div>}>
+          {activeTab === 'learn' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="learn-subnav-grid" role="tablist" aria-label="Phân mục học tập">
               {LEARN_SUBTABS.map(({ id, label, Icon }) => {
@@ -193,7 +195,9 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'topik' && <TopikMockExamView targetTopik={targetTopik} />}
+        {activeTab === 'topik' && (
+          <TopikMockExamView targetTopik={targetTopik} onAddCustomWord={addCustomWord} />
+        )}
 
         {activeTab === 'review' && (
           <ReviewDeckView
@@ -217,6 +221,7 @@ export default function App() {
             }}
           />
         )}
+        </Suspense>
       </main>
 
       <nav className="app-nav no-print" aria-label="Điều hướng chính">

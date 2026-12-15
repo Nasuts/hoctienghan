@@ -1,4 +1,6 @@
 import { defineConfig, type Plugin } from 'vitest/config';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import dictHandler from './netlify/functions/dict';
@@ -65,9 +67,32 @@ function netlifyFunctionsDevPlugin(): Plugin {
   };
 }
 
+function swPrecachePlugin(): Plugin {
+  return {
+    name: 'sw-precache-assets',
+    closeBundle() {
+      const distDir = resolve(process.cwd(), 'dist');
+      const swPath = resolve(distDir, 'sw.js');
+      const assetsDir = resolve(distDir, 'assets');
+      try {
+        const assetFiles = readdirSync(assetsDir).map((f) => `./assets/${f}`);
+        let sw = readFileSync(swPath, 'utf8');
+        sw = sw.replace(/const CACHE_NAME = '[^']+';/, `const CACHE_NAME = 'hangul-studio-${Date.now()}';`);
+        sw = sw.replace(
+          /cache\.addAll\(\[([\s\S]*?)\]\)/,
+          `cache.addAll([\n          './',\n          ${assetFiles.map((f) => `'${f}'`).join(',\n          ')}\n        ])`
+        );
+        writeFileSync(swPath, sw, 'utf8');
+      } catch {
+        // Ignore when running tests or when dist/sw.js is absent
+      }
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [react(), netlifyFunctionsDevPlugin()],
+  plugins: [react(), netlifyFunctionsDevPlugin(), swPrecachePlugin()],
   test: {
     environment: 'jsdom',
     globals: true,

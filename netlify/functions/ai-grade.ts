@@ -64,7 +64,7 @@ Trả về DUY NHẤT một JSON hợp lệ (không markdown, không giải thí
 
   try {
     const upstream = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
         apiKey
       )}`,
       {

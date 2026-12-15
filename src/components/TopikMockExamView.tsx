@@ -23,7 +23,7 @@ import {
   type TopikMockExam,
   type TopikWritingQuestion,
 } from '../data/topikMockExams';
-import type { TopikLevel } from '../types/learning';
+import type { ReviewItemPatch, TopikLevel } from '../types/learning';
 import {
   getSavedGeminiKey,
   gradeTopikWriting,
@@ -34,9 +34,59 @@ import { speakKorean } from '../utils/speech';
 
 export interface TopikMockExamViewProps {
   targetTopik: TopikLevel;
+  onAddCustomWord?: (input: ReviewItemPatch) => void;
 }
 
 const MOCK_SCORES_KEY = 'hangul_studio_topik_mock_scores_v2';
+const MOCK_DRAFT_KEY = 'hangul_studio_topik_mock_draft_v1';
+
+interface ExamDraft {
+  examId: string;
+  sectionIdx: number;
+  qIdx: number;
+  mcqAnswers: Record<string, number>;
+  writingAnswers: Record<string, string>;
+  flagged: Record<string, boolean>;
+  playCounts: Record<string, number>;
+  secondsLeft: number;
+}
+
+function loadDraft(): ExamDraft | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(MOCK_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ExamDraft>;
+    if (!parsed.examId || typeof parsed.sectionIdx !== 'number' || typeof parsed.secondsLeft !== 'number') {
+      return null;
+    }
+    return {
+      examId: parsed.examId,
+      sectionIdx: parsed.sectionIdx,
+      qIdx: typeof parsed.qIdx === 'number' ? parsed.qIdx : 0,
+      mcqAnswers: parsed.mcqAnswers ?? {},
+      writingAnswers: parsed.writingAnswers ?? {},
+      flagged: parsed.flagged ?? {},
+      playCounts: parsed.playCounts ?? {},
+      secondsLeft: parsed.secondsLeft,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(draft: ExamDraft | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!draft) {
+      window.localStorage.removeItem(MOCK_DRAFT_KEY);
+    } else {
+      window.localStorage.setItem(MOCK_DRAFT_KEY, JSON.stringify(draft));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function loadBestScores(): Record<string, number> {
   if (typeof window === 'undefined') return {};
@@ -84,8 +134,10 @@ function evaluateTopikGrade(minLevel: 1 | 3, totalScore: number): { grade: strin
   return { grade: 'Chưa đạt cấp 3 (cần ≥ 120đ)', passed: false };
 }
 
-export function TopikMockExamView({ targetTopik }: TopikMockExamViewProps) {
+export function TopikMockExamView({ targetTopik, onAddCustomWord }: TopikMockExamViewProps) {
   const [bestScores, setBestScores] = useState<Record<string, number>>(() => loadBestScores());
+  const [savedDraft, setSavedDraft] = useState<ExamDraft | null>(() => loadDraft());
+  const [pushedWrong, setPushedWrong] = useState(false);
   const [activeExam, setActiveExam] = useState<TopikMockExam | null>(null);
   const [sectionIdx, setSectionIdx] = useState(0);
   const [qIdx, setQIdx] = useState(0);
@@ -127,8 +179,27 @@ export function TopikMockExamView({ targetTopik }: TopikMockExamViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeExam, submitted, secondsLeft, sectionIdx]);
 
+  useEffect(() => {
+    if (!activeExam || submitted) return;
+    const draft: ExamDraft = {
+      examId: activeExam.id,
+      sectionIdx,
+      qIdx,
+      mcqAnswers,
+      writingAnswers,
+      flagged,
+      playCounts,
+      secondsLeft,
+    };
+    saveDraft(draft);
+    setSavedDraft(draft);
+  }, [activeExam, submitted, sectionIdx, qIdx, mcqAnswers, writingAnswers, flagged, playCounts, secondsLeft]);
+
   const startExam = (exam: TopikMockExam, startSecIndex = 0) => {
     const startSec = exam.sections[startSecIndex] ?? exam.sections[0];
+    saveDraft(null);
+    setSavedDraft(null);
+    setPushedWrong(false);
     setActiveExam(exam);
     setSectionIdx(startSecIndex);
     setQIdx(0);
@@ -140,6 +211,29 @@ export function TopikMockExamView({ targetTopik }: TopikMockExamViewProps) {
     setPlayCounts({});
     setOmrOpen(false);
     setSecondsLeft(startSec.durationMinutes * 60);
+    setSubmitted(false);
+  };
+
+  const resumeDraft = () => {
+    if (!savedDraft) return;
+    const exam = TOPIK_MOCK_EXAMS.find((e) => e.id === savedDraft.examId);
+    if (!exam || !exam.sections[savedDraft.sectionIdx]) {
+      saveDraft(null);
+      setSavedDraft(null);
+      return;
+    }
+    setPushedWrong(false);
+    setActiveExam(exam);
+    setSectionIdx(savedDraft.sectionIdx);
+    setQIdx(savedDraft.qIdx);
+    setMcqAnswers(savedDraft.mcqAnswers);
+    setWritingAnswers(savedDraft.writingAnswers);
+    setAiGrades({});
+    setGradeErrors({});
+    setFlagged(savedDraft.flagged);
+    setPlayCounts(savedDraft.playCounts);
+    setOmrOpen(false);
+    setSecondsLeft(savedDraft.secondsLeft);
     setSubmitted(false);
   };
 
@@ -162,6 +256,8 @@ export function TopikMockExamView({ targetTopik }: TopikMockExamViewProps) {
     const secScores = computeSectionScores(activeExam);
     const totalEarned = secScores.reduce((sum, s) => sum + s.earned, 0);
     setBestScores(saveBestScore(activeExam.id, totalEarned));
+    saveDraft(null);
+    setSavedDraft(null);
     setSubmitted(true);
     setOmrOpen(false);
   };
@@ -212,6 +308,22 @@ export function TopikMockExamView({ targetTopik }: TopikMockExamViewProps) {
     const totalEarned = secScores.reduce((sum, s) => sum + s.earned, 0);
     const evaluation = evaluateTopikGrade(activeExam.minLevel, totalEarned);
     const allQuestions = activeExam.sections.flatMap((s) => s.questions);
+    const wrongMcqs = allQuestions.filter(
+      (q): q is TopikMcqQuestion => q.kind === 'mcq' && mcqAnswers[q.id] !== q.correctIndex
+    );
+
+    const handlePushWrongToReview = () => {
+      if (!onAddCustomWord || wrongMcqs.length === 0 || pushedWrong) return;
+      for (const q of wrongMcqs) {
+        onAddCustomWord({
+          targetKorean: q.options[q.correctIndex] ?? q.prompt,
+          promptVi: q.explanation || q.prompt,
+          reading: '',
+          hint: `TOPIK Câu ${q.number}`,
+        });
+      }
+      setPushedWrong(true);
+    };
 
     return (
       <section aria-label="Kết quả thi thử TOPIK" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -246,6 +358,21 @@ export function TopikMockExamView({ targetTopik }: TopikMockExamViewProps) {
           </div>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {onAddCustomWord && wrongMcqs.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={pushedWrong}
+                onClick={handlePushWrongToReview}
+              >
+                <RotateCcw size={16} aria-hidden="true" />
+                <span>
+                  {pushedWrong
+                    ? `Đã thêm ${wrongMcqs.length} câu vào Ôn tập`
+                    : `Đưa ${wrongMcqs.length} câu sai vào Ôn tập`}
+                </span>
+              </button>
+            )}
             <button type="button" className="btn btn-primary" onClick={() => startExam(activeExam)}>
               <RotateCcw size={16} aria-hidden="true" />
               <span>Thi lại đề này</span>
@@ -571,6 +698,44 @@ export function TopikMockExamView({ targetTopik }: TopikMockExamViewProps) {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {savedDraft && (() => {
+          const draftExam = TOPIK_MOCK_EXAMS.find((e) => e.id === savedDraft.examId);
+          if (!draftExam) return null;
+          return (
+            <div
+              className="card"
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 10,
+                flexWrap: 'wrap',
+                borderColor: 'var(--color-primary)',
+                background: 'var(--color-primary-soft)',
+              }}
+            >
+              <div style={{ fontSize: '0.86rem' }}>
+                <strong>Bài thi đang làm dở:</strong> {draftExam.title} (Tiết {savedDraft.sectionIdx + 1} · còn {formatTime(savedDraft.secondsLeft)})
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-primary" style={{ minHeight: 36, fontSize: '0.82rem' }} onClick={resumeDraft}>
+                  Tiếp tục làm
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ minHeight: 36, fontSize: '0.82rem' }}
+                  onClick={() => {
+                    saveDraft(null);
+                    setSavedDraft(null);
+                  }}
+                >
+                  Bỏ nháp
+                </button>
+              </div>
+            </div>
+          );
+        })()}
         {TOPIK_MOCK_EXAMS.map((exam) => {
           const best = bestScores[exam.id];
           const isRecommended =

@@ -67,12 +67,14 @@ describe('speakKorean', () => {
   });
 
   it('is a safe no-op when speechSynthesis is unavailable', () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
       writable: true,
       value: undefined,
     });
     expect(() => speakKorean('안녕하세요')).not.toThrow();
+    playSpy.mockRestore();
   });
 
   it('speaks Korean text with ko-KR lang when speechSynthesis is available', () => {
