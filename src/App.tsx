@@ -270,7 +270,8 @@ export default function App() {
               position: 'fixed',
               inset: 0,
               zIndex: 1000,
-              background: 'rgba(15, 23, 42, 0.55)',
+              background: 'rgba(15, 23, 42, 0.6)',
+              backdropFilter: 'blur(6px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -280,34 +281,59 @@ export default function App() {
             <div
               onClick={(e) => e.stopPropagation()}
               style={{
-                width: 'min(760px, 100%)',
-                maxHeight: '88vh',
-                overflowY: 'auto',
+                width: 'min(720px, 100%)',
+                maxHeight: '85vh',
+                display: 'flex',
+                flexDirection: 'column',
                 borderRadius: 'var(--radius-lg)',
-                background: 'var(--color-bg)',
-                padding: 16,
-                boxShadow: '0 24px 48px rgba(15, 23, 42, 0.35)',
-                position: 'relative',
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
+                boxShadow: '0 24px 60px rgba(15, 23, 42, 0.45)',
+                overflow: 'hidden',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '12px 18px',
+                  borderBottom: '1px solid var(--color-border)',
+                  background: 'var(--color-surface-subtle)',
+                }}
+              >
+                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-text)' }}>
+                  Tra từ điển
+                </span>
                 <button
                   type="button"
                   className="btn"
                   onClick={() => setDictPopupQuery(null)}
-                  style={{ minHeight: 34, padding: '4px 12px', fontSize: '0.85rem' }}
+                  aria-label="Đóng"
+                  style={{
+                    minHeight: 32,
+                    width: 32,
+                    padding: 0,
+                    borderRadius: '999px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '0.95rem',
+                  }}
                 >
-                  Đóng ✕
+                  ✕
                 </button>
               </div>
-              <DictionaryView
-                initialQuery={dictPopupQuery}
-                onAddCustomWord={addCustomWord}
-                onGoToWrite={(text) => {
-                  setDictPopupQuery(null);
-                  handleGoToWrite(text);
-                }}
-              />
+              <div style={{ padding: 16, overflowY: 'auto' }}>
+                <DictionaryView
+                  initialQuery={dictPopupQuery}
+                  onAddCustomWord={addCustomWord}
+                  onGoToWrite={(text) => {
+                    setDictPopupQuery(null);
+                    handleGoToWrite(text);
+                  }}
+                />
+              </div>
             </div>
           </div>
         )}
