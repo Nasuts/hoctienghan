@@ -281,14 +281,14 @@ export default function App() {
             <div
               onClick={(e) => e.stopPropagation()}
               style={{
-                width: 'min(720px, 100%)',
-                maxHeight: '85vh',
+                width: 'min(700px, 100%)',
+                maxHeight: '84vh',
                 display: 'flex',
                 flexDirection: 'column',
-                borderRadius: 'var(--radius-lg)',
+                borderRadius: 20,
                 background: 'var(--color-surface)',
-                border: '1px solid var(--color-border)',
-                boxShadow: '0 24px 60px rgba(15, 23, 42, 0.45)',
+                border: '1px solid rgba(148, 163, 184, 0.2)',
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.65)',
                 overflow: 'hidden',
               }}
             >
@@ -297,12 +297,12 @@ export default function App() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '12px 18px',
+                  padding: '14px 20px',
                   borderBottom: '1px solid var(--color-border)',
                   background: 'var(--color-surface-subtle)',
                 }}
               >
-                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-text)' }}>
+                <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--color-text)', letterSpacing: '-0.01em' }}>
                   Tra từ điển
                 </span>
                 <button
@@ -311,8 +311,8 @@ export default function App() {
                   onClick={() => setDictPopupQuery(null)}
                   aria-label="Đóng"
                   style={{
-                    minHeight: 32,
-                    width: 32,
+                    minHeight: 34,
+                    width: 34,
                     padding: 0,
                     borderRadius: '999px',
                     display: 'inline-flex',
@@ -324,7 +324,14 @@ export default function App() {
                   ✕
                 </button>
               </div>
-              <div style={{ padding: 16, overflowY: 'auto' }}>
+              <div
+                style={{
+                  padding: '18px 20px',
+                  overflowY: 'auto',
+                  scrollbarWidth: 'thin',
+                  scrollbarColor: 'rgba(148, 163, 184, 0.35) transparent',
+                }}
+              >
                 <DictionaryView
                   initialQuery={dictPopupQuery}
                   onAddCustomWord={addCustomWord}
