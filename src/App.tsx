@@ -51,7 +51,6 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('learn');
   const [learnSubTab, setLearnSubTab] = useState<LearnSubTab>('vocab');
   const [writeTarget, setWriteTarget] = useState<string | undefined>(undefined);
-  const [dictInitialQuery, setDictInitialQuery] = useState<string | undefined>(undefined);
   const [dictPopupQuery, setDictPopupQuery] = useState<string | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -256,7 +255,6 @@ export default function App() {
 
         {activeTab === 'dictionary' && (
           <DictionaryView
-            initialQuery={dictInitialQuery}
             onAddCustomWord={addCustomWord}
             onGoToWrite={handleGoToWrite}
           />
