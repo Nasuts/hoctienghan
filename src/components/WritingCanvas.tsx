@@ -57,6 +57,12 @@ export function WritingCanvas({
   const isDrawingRef = useRef(false);
   const activePointerIdRef = useRef<number | null>(null);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
+  const metricsRef = useRef<{
+    left: number;
+    top: number;
+    scaleX: number;
+    scaleY: number;
+  } | null>(null);
   const historyRef = useRef<ImageData[]>([]);
   const [canUndo, setCanUndo] = useState(false);
   const [result, setResult] = useState<HandwritingResult | null>(null);
@@ -77,13 +83,14 @@ export function WritingCanvas({
   const clearCanvas = useCallback(() => {
     stopCamera();
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas?.getContext('2d');
     if (canvas && ctx) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
     isDrawingRef.current = false;
     activePointerIdRef.current = null;
     lastPointRef.current = null;
+    metricsRef.current = null;
     historyRef.current = [];
     setCanUndo(false);
     setResult(null);
@@ -123,7 +130,7 @@ export function WritingCanvas({
 
   const handleUndo = () => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas?.getContext('2d');
     const previous = historyRef.current.pop();
     if (!canvas || !ctx || !previous) {
       setCanUndo(false);
@@ -138,7 +145,7 @@ export function WritingCanvas({
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (isDrawingRef.current) return;
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
 
     try {
@@ -159,6 +166,15 @@ export function WritingCanvas({
       // Ignore synthetic pointer events without active capture target
     }
 
+    const rect = canvas.getBoundingClientRect();
+    const contentW = canvas.clientWidth || rect.width;
+    const contentH = canvas.clientHeight || rect.height;
+    metricsRef.current = {
+      left: rect.left + canvas.clientLeft,
+      top: rect.top + canvas.clientTop,
+      scaleX: contentW > 0 ? canvas.width / contentW : 1,
+      scaleY: contentH > 0 ? canvas.height / contentH : 1,
+    };
     const point = getCanvasPoint(canvas, e);
     isDrawingRef.current = true;
     activePointerIdRef.current = e.pointerId;
@@ -175,11 +191,17 @@ export function WritingCanvas({
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isDrawingRef.current || activePointerIdRef.current !== e.pointerId) return;
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas?.getContext('2d');
     const last = lastPointRef.current;
     if (!canvas || !ctx || !last) return;
 
-    const point = getCanvasPoint(canvas, e);
+    const m = metricsRef.current;
+    const point = m
+      ? {
+          x: (e.clientX - m.left) * m.scaleX,
+          y: (e.clientY - m.top) * m.scaleY,
+        }
+      : getCanvasPoint(canvas, e);
     ctx.strokeStyle = STROKE_COLOR;
     ctx.lineWidth = STROKE_WIDTH;
     ctx.lineCap = 'round';
@@ -197,6 +219,7 @@ export function WritingCanvas({
     isDrawingRef.current = false;
     activePointerIdRef.current = null;
     lastPointRef.current = null;
+    metricsRef.current = null;
 
     const canvas = canvasRef.current;
     try {

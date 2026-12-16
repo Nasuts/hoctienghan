@@ -9,6 +9,18 @@ export interface JamoBuildQuestionProps {
   onSubmitAnswer: (builtWord: string) => void;
 }
 
+const INITIAL_JAMO = [
+  'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ',
+  'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ',
+];
+const FINAL_JAMO = [
+  '', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ',
+  'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ',
+  'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ',
+];
+const INITIAL_INDEX_BY_JAMO = new Map(INITIAL_JAMO.map((j, i) => [j, i]));
+const FINAL_INDEX_BY_JAMO = new Map(FINAL_JAMO.slice(1).map((j, i) => [j, i + 1]));
+
 interface SyllableDraft {
   initial?: JamoTile;
   medial?: JamoTile;
@@ -17,7 +29,11 @@ interface SyllableDraft {
 
 function renderDraftSyllable(draft: SyllableDraft): string {
   if (draft.initial && draft.medial) {
-    return composeHangul(draft.initial.index, draft.medial.index, draft.final?.index ?? 0);
+    const initIdx = INITIAL_INDEX_BY_JAMO.get(draft.initial.jamo) ?? draft.initial.index;
+    const finIdx = draft.final
+      ? (FINAL_INDEX_BY_JAMO.get(draft.final.jamo) ?? draft.final.index)
+      : 0;
+    return composeHangul(initIdx, draft.medial.index, finIdx);
   }
   return draft.initial?.jamo ?? draft.medial?.jamo ?? '';
 }
@@ -50,24 +66,30 @@ export function JamoBuildQuestion({
       current = {};
     };
 
-    for (const id of pickedIds) {
-      const tile = tileById.get(id);
+    for (let i = 0; i < pickedIds.length; i++) {
+      const tile = tileById.get(pickedIds[i]);
       if (!tile) continue;
 
-      if (tile.role === 'initial') {
-        if (current.initial || current.medial) {
-          flush();
-        }
-        current.initial = tile;
-      } else if (tile.role === 'medial') {
+      if (tile.role === 'medial') {
         if (current.medial) {
           flush();
         }
         current.medial = tile;
-      } else if (tile.role === 'final') {
-        if (current.initial && current.medial && !current.final) {
+      } else {
+        const nextTile = i + 1 < pickedIds.length ? tileById.get(pickedIds[i + 1]) : undefined;
+        const canBeFinal =
+          Boolean(current.initial && current.medial && !current.final) &&
+          FINAL_INDEX_BY_JAMO.has(tile.jamo) &&
+          nextTile?.role !== 'medial';
+
+        if (canBeFinal) {
           current.final = tile;
           flush();
+        } else if (INITIAL_INDEX_BY_JAMO.has(tile.jamo)) {
+          if (current.initial || current.medial) {
+            flush();
+          }
+          current.initial = tile;
         } else {
           flush();
         }

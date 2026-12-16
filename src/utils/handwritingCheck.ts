@@ -6,10 +6,10 @@ export interface HandwritingCheckOptions {
 
 const NORM_MAX = 72;
 const NORM_MIN = 24;
-const PASS_SCORE_THRESHOLD = 74;
-const MIN_COVERAGE_THRESHOLD = 0.68;
-const MIN_PRECISION_THRESHOLD = 0.68;
-const MIN_ZONE_SIMILARITY = 0.72;
+const PASS_SCORE_THRESHOLD = 70;
+const MIN_COVERAGE_THRESHOLD = 0.62;
+const MIN_PRECISION_THRESHOLD = 0.62;
+const MIN_ZONE_SIMILARITY = 0.68;
 const MIN_LOCAL_ZONE_MATCH = 0.35;
 
 interface BoundingBox {

@@ -52,6 +52,7 @@ export default function App() {
   const [learnSubTab, setLearnSubTab] = useState<LearnSubTab>('vocab');
   const [writeTarget, setWriteTarget] = useState<string | undefined>(undefined);
   const [dictInitialQuery, setDictInitialQuery] = useState<string | undefined>(undefined);
+  const [dictPopupQuery, setDictPopupQuery] = useState<string | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       const saved = localStorage.getItem('hangul-studio-theme');
@@ -100,8 +101,7 @@ export default function App() {
   };
 
   const handleLookupWord = (word: string) => {
-    setDictInitialQuery(word);
-    setActiveTab('dictionary');
+    setDictPopupQuery(word);
   };
 
   return (
@@ -260,6 +260,58 @@ export default function App() {
             onAddCustomWord={addCustomWord}
             onGoToWrite={handleGoToWrite}
           />
+        )}
+
+        {dictPopupQuery !== null && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tra từ điển"
+            onClick={() => setDictPopupQuery(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1000,
+              background: 'rgba(15, 23, 42, 0.55)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 16,
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: 'min(760px, 100%)',
+                maxHeight: '88vh',
+                overflowY: 'auto',
+                borderRadius: 'var(--radius-lg)',
+                background: 'var(--color-bg)',
+                padding: 16,
+                boxShadow: '0 24px 48px rgba(15, 23, 42, 0.35)',
+                position: 'relative',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setDictPopupQuery(null)}
+                  style={{ minHeight: 34, padding: '4px 12px', fontSize: '0.85rem' }}
+                >
+                  Đóng ✕
+                </button>
+              </div>
+              <DictionaryView
+                initialQuery={dictPopupQuery}
+                onAddCustomWord={addCustomWord}
+                onGoToWrite={(text) => {
+                  setDictPopupQuery(null);
+                  handleGoToWrite(text);
+                }}
+              />
+            </div>
+          </div>
         )}
 
         {activeTab === 'topik' && (
