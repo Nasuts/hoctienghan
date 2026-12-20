@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   BookOpen,
   Check,
+  ExternalLink,
   Loader2,
   PenLine,
   PlusCircle,
@@ -10,7 +11,13 @@ import {
   X,
 } from 'lucide-react';
 import type { CustomReviewItem } from '../types/learning';
-import { searchDictionary, type DictEntry, type DictSearchResult } from '../utils/naverDict';
+import {
+  getKrdictUrl,
+  getNaverDictUrl,
+  searchDictionary,
+  type DictEntry,
+  type DictSearchResult,
+} from '../utils/naverDict';
 import { speakKorean } from '../utils/speech';
 
 const RECENT_SEARCHES_KEY = 'hangul_studio_dict_recent_v1';
@@ -180,22 +187,64 @@ export function DictionaryView({
       )}
 
       {!loading && !result && (
-        <div className="card" style={{ textAlign: 'center', padding: '28px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+        <div className="card" style={{ textAlign: 'center', padding: '28px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
           <BookOpen size={32} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
           <div style={{ fontWeight: 700, fontSize: '1rem' }}>Từ điển Hàn–Việt tích hợp</div>
-          <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--color-text-muted)', maxWidth: 360 }}>
-            Tra trực tiếp từ Naver Dictionary ngay trong ứng dụng, nghe phát âm và lưu nhanh vào kho ôn tập.
+          <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--color-text-muted)', maxWidth: 380 }}>
+            Tra trực tiếp từ Naver Dictionary ngay trong ứng dụng, hoặc mở Krdict (Viện Quốc ngữ Hàn Quốc) để xem nghĩa chuẩn TOPIK dễ hiểu hơn.
           </p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <a
+              href={getKrdictUrl(query)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-pill"
+              style={{ textDecoration: 'none' }}
+            >
+              <span>Krdict Hàn–Việt</span>
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+            <a
+              href={getNaverDictUrl(query)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-pill"
+              style={{ textDecoration: 'none' }}
+            >
+              <span>Naver Dict</span>
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          </div>
         </div>
       )}
 
       {!loading && result && (
         <>
-          {result.warning && (
-            <div className="badge badge-hint" style={{ alignSelf: 'flex-start' }}>
-              {result.warning}
-            </div>
-          )}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            {result.warning && (
+              <div className="badge badge-hint">{result.warning}</div>
+            )}
+            <a
+              href={getKrdictUrl(result.query)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-pill"
+              style={{ textDecoration: 'none', fontSize: '0.82rem', padding: '6px 12px' }}
+            >
+              <span>Tra &ldquo;{result.query}&rdquo; trên Krdict</span>
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+            <a
+              href={getNaverDictUrl(result.query)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-pill"
+              style={{ textDecoration: 'none', fontSize: '0.82rem', padding: '6px 12px' }}
+            >
+              <span>Naver Dict</span>
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+          </div>
 
           {result.entries.length === 0 ? (
             <div className="card" style={{ textAlign: 'center', padding: 24, color: 'var(--color-text-muted)' }}>

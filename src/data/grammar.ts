@@ -1,4 +1,5 @@
 import type { GrammarPoint } from '../types/learning';
+import { GRAMMAR_DETAILS } from './grammarDetails';
 import { GRAMMAR_EXTRA_POINTS } from './grammarExtra';
 
 const BASE_GRAMMAR_POINTS: GrammarPoint[] = [
@@ -1321,7 +1322,14 @@ const BASE_GRAMMAR_POINTS: GrammarPoint[] = [
   },
 ];
 
+const seenGrammarIds = new Set<string>();
 export const GRAMMAR_POINTS: GrammarPoint[] = [
   ...BASE_GRAMMAR_POINTS,
   ...GRAMMAR_EXTRA_POINTS,
-];
+]
+  .filter((item) => {
+    if (seenGrammarIds.has(item.id)) return false;
+    seenGrammarIds.add(item.id);
+    return true;
+  })
+  .map((item) => ({ ...item, ...GRAMMAR_DETAILS[item.id] }));

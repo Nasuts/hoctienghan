@@ -26,11 +26,18 @@ export interface DictSearchResult {
 }
 
 export const NAVER_DICT_HOME_URL = 'https://korean.dict.naver.com/kovidict/#/main';
+export const KRDICT_HOME_URL = 'https://krdict.korean.go.kr/vie';
 
 export function getNaverDictUrl(query?: string): string {
   const trimmed = query?.trim();
   if (!trimmed) return NAVER_DICT_HOME_URL;
   return `https://korean.dict.naver.com/kovidict/#/search?query=${encodeURIComponent(trimmed)}`;
+}
+
+export function getKrdictUrl(query?: string): string {
+  const trimmed = query?.trim();
+  if (!trimmed) return KRDICT_HOME_URL;
+  return `https://krdict.korean.go.kr/vie/dicSearch/search?mainSearchWord=${encodeURIComponent(trimmed)}`;
 }
 
 function stripTags(value?: string | null): string {

@@ -133,13 +133,54 @@ describe('speakKorean', () => {
     expect(speak).toHaveBeenCalledTimes(1);
   });
 
-  it('prefers Yuna over iOS novelty/male voices like Eddy', () => {
+  it('prefers natural Korean male voices over female and novelty voices', () => {
+    const picked = pickBestKoreanVoice([
+      { lang: 'ko-KR', name: 'Eddy (Korean (South Korea))', localService: true },
+      { lang: 'ko-KR', name: 'Yuna', localService: true },
+      { lang: 'ko-KR', name: 'Microsoft SunHi Online (Natural) - Korean (Korea)', localService: false },
+      { lang: 'ko-KR', name: 'Microsoft InJoon Online (Natural) - Korean (Korea)', localService: false },
+    ]);
+    expect(picked?.name).toBe('Microsoft InJoon Online (Natural) - Korean (Korea)');
+  });
+
+  it('prefers Yuna over iOS novelty voices like Eddy when no natural male voice exists', () => {
     const picked = pickBestKoreanVoice([
       { lang: 'ko-KR', name: 'Eddy (Korean (South Korea))', localService: true },
       { lang: 'ko-KR', name: 'Grandpa (Korean (South Korea))', localService: true },
       { lang: 'ko-KR', name: 'Yuna', localService: true },
     ]);
     expect(picked?.name).toBe('Yuna');
+  });
+
+  it('uses normal pitch for a matched male voice and lower pitch as fallback', () => {
+    const cancel = vi.fn();
+    const speak = vi.fn();
+    const voices = [{ lang: 'ko-KR', name: 'Microsoft InJoon Online (Natural)', localService: false }];
+
+    class MockUtterance {
+      text: string;
+      lang = '';
+      rate = 1;
+      pitch = 1;
+      constructor(text: string) {
+        this.text = text;
+      }
+    }
+
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      writable: true,
+      value: { cancel, speak, speaking: false, pending: false, getVoices: () => voices },
+    });
+    globalThis.SpeechSynthesisUtterance =
+      MockUtterance as unknown as typeof SpeechSynthesisUtterance;
+
+    speakKorean('안녕하세요');
+    expect((speak.mock.calls[0][0] as MockUtterance).pitch).toBe(1);
+
+    voices[0] = { lang: 'ko-KR', name: 'Yuna', localService: true };
+    speakKorean('안녕하세요');
+    expect((speak.mock.calls[1][0] as MockUtterance).pitch).toBe(0.85);
   });
 
   it('does not speak empty or whitespace-only text', () => {

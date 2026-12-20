@@ -94,6 +94,8 @@ export interface GrammarPoint {
   level: TopikLevel;
   meaning: string;
   usage: string;
+  note?: string;
+  compare?: string;
   examples: {
     korean: string;
     romanization: string;

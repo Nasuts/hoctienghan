@@ -135,6 +135,7 @@ function playKoreanAudioFallback(text: string, rate = 0.92, onFail?: () => void)
 }
 
 const NOVELTY_VOICE_PATTERN = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
+const MALE_VOICE_PATTERN = /\b(injoon|hyunsu|bongjin|gookmin|jinho|minho|male|남성)\b/i;
 
 export function pickBestKoreanVoice<T extends { lang: string; name?: string; localService?: boolean }>(
   voices: T[]
@@ -146,6 +147,12 @@ export function pickBestKoreanVoice<T extends { lang: string; name?: string; loc
   const pool = natural.length > 0 ? natural : koVoices;
 
   return (
+    pool.find(
+      (v) =>
+        MALE_VOICE_PATTERN.test(v.name ?? '') &&
+        /enhanced|premium|natural|online/i.test(v.name ?? '')
+    ) ??
+    pool.find((v) => MALE_VOICE_PATTERN.test(v.name ?? '')) ??
     pool.find((v) => /yuna/i.test(v.name ?? '') && /enhanced|premium/i.test(v.name ?? '')) ??
     pool.find((v) => /yuna/i.test(v.name ?? '')) ??
     pool.find((v) => /sora/i.test(v.name ?? '')) ??
@@ -179,7 +186,8 @@ function speakViaSynthesis(spokenText: string, rate = 0.85): void {
     const utterance = new SpeechSynthesisUtterance(spokenText);
     utterance.lang = 'ko-KR';
     utterance.rate = rate;
-    utterance.pitch = 1;
+    // Lower pitch slightly when the device has no native Korean male voice.
+    utterance.pitch = koVoice && MALE_VOICE_PATTERN.test(koVoice.name ?? '') ? 1 : 0.85;
     utterance.volume = 1;
     if (koVoice) {
       utterance.voice = koVoice;
