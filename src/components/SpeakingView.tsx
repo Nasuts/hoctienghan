@@ -12,7 +12,7 @@ import {
 import { GRAMMAR_POINTS } from '../data/grammar';
 import { VOCAB_ITEMS } from '../data/vocab';
 import type { TopikLevel } from '../types/learning';
-import { listenKorean, scoreKoreanSpeech, speakKorean } from '../utils/speech';
+import { listenKorean, preloadKoreanAudio, scoreKoreanSpeech, speakKorean } from '../utils/speech';
 
 export interface SpeakingViewProps {
   targetTopik: TopikLevel;
@@ -85,6 +85,12 @@ export function SpeakingView({ targetTopik }: SpeakingViewProps) {
 
   const safeIndex = filtered.length > 0 ? index % filtered.length : 0;
   const current = filtered[safeIndex];
+
+  useEffect(() => {
+    if (current?.korean) preloadKoreanAudio(current.korean);
+    const next = filtered.length > 1 ? filtered[(safeIndex + 1) % filtered.length] : undefined;
+    if (next?.korean) preloadKoreanAudio(next.korean);
+  }, [current?.korean, filtered, safeIndex]);
 
   const resetAttempt = () => {
     stopListening();

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, Volume2 } from 'lucide-react';
 import { HANGUL_CHARS } from '../data/hangul';
 import { VOCAB_ITEMS } from '../data/vocab';
-import { speakKorean } from '../utils/speech';
+import { preloadKoreanAudio, speakKorean } from '../utils/speech';
 import { WritingCanvas } from './WritingCanvas';
 
 export interface WriteViewProps {
@@ -25,6 +25,10 @@ export function WriteView({ initialTarget, onGoToAlphabet }: WriteViewProps) {
       setSelectedText(trimmed);
     }
   }, [initialTarget]);
+
+  useEffect(() => {
+    if (selectedText) preloadKoreanAudio(selectedText);
+  }, [selectedText]);
 
   const targetMeta = useMemo(() => {
     const hangul = HANGUL_CHARS.find((c) => c.char === selectedText);

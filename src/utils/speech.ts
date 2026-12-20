@@ -210,6 +210,34 @@ function speakViaSynthesis(spokenText: string, rate = 0.85): void {
   }
 }
 
+const preloadedTtsUrls = new Set<string>();
+
+function buildKoreanTtsUrl(spokenText: string, rate: number): string {
+  return `${getFunctionsUrl('tts')}?text=${encodeURIComponent(spokenText)}&rate=${rate}`;
+}
+
+/**
+ * Warms browser & CDN cache for a Korean TTS utterance so clicking plays immediately.
+ */
+export function preloadKoreanAudio(
+  text: string,
+  options?: { rate?: number; example?: string }
+): void {
+  const trimmed = text.trim();
+  if (!trimmed || typeof window === 'undefined' || typeof fetch !== 'function') return;
+
+  const rate = options?.rate ?? 0.85;
+  const spokenText = formatWordWithExampleForSpeech(trimmed, options?.example);
+  const url = buildKoreanTtsUrl(spokenText, rate);
+  if (preloadedTtsUrls.has(url)) return;
+  if (preloadedTtsUrls.size > 200) preloadedTtsUrls.clear();
+  preloadedTtsUrls.add(url);
+
+  void fetch(url).catch(() => {
+    preloadedTtsUrls.delete(url);
+  });
+}
+
 /**
  * Pronounces Korean text using our male neural TTS proxy (`ko-KR-InJoonNeural`)
  * directly inside the user gesture (Safari iOS friendly), falling back to Web Speech API.
@@ -223,7 +251,7 @@ export function speakKorean(
 
   const rate = options?.rate ?? 0.85;
   const spokenText = formatWordWithExampleForSpeech(trimmed, options?.example);
-  const url = `${getFunctionsUrl('tts')}?text=${encodeURIComponent(spokenText)}&rate=${rate}`;
+  const url = buildKoreanTtsUrl(spokenText, rate);
   playAudioUrl(url, 1, () => {
     speakViaSynthesis(spokenText, rate);
   });

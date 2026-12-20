@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, CheckCircle2, Headphones, Lightbulb, PenLine, PlusCircle, Volume2 } from 'lucide-react';
 import { CONSONANT_CONTRASTS, HANGUL_CHARS } from '../data/hangul';
 import type { HangulGroup } from '../types/learning';
-import { speakKorean } from '../utils/speech';
+import { preloadKoreanAudio, speakKorean } from '../utils/speech';
 import { ListeningQuiz } from './ListeningQuiz';
 
 export interface AlphabetViewProps {
@@ -59,6 +59,11 @@ export function AlphabetView({
 
   const displayedExampleWord = activeContrastItem?.exampleWord ?? activeChar?.exampleWord;
   const displayedExampleMeaning = activeContrastItem?.exampleMeaning ?? activeChar?.exampleMeaning;
+
+  useEffect(() => {
+    if (activeChar?.char) preloadKoreanAudio(activeChar.char);
+    if (displayedExampleWord) preloadKoreanAudio(displayedExampleWord);
+  }, [activeChar?.char, displayedExampleWord]);
 
   return (
     <section aria-label="Bảng chữ cái Hangul" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
