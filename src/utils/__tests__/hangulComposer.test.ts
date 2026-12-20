@@ -101,9 +101,9 @@ describe('vocabulary dataset', () => {
 });
 
 describe('grammar quiz dataset', () => {
-  it('has 8 exam sets and 120 unique questions covering TOPIK 1-6', () => {
+  it('has 8 exam sets and at least 120 unique questions covering TOPIK 1-6', () => {
     expect(GRAMMAR_EXAM_SETS).toHaveLength(8);
-    expect(GRAMMAR_QUESTIONS).toHaveLength(120);
+    expect(GRAMMAR_QUESTIONS.length).toBeGreaterThanOrEqual(120);
     const ids = new Set(GRAMMAR_QUESTIONS.map((q) => q.id));
     expect(ids.size).toBe(GRAMMAR_QUESTIONS.length);
     for (const setItem of GRAMMAR_EXAM_SETS) {

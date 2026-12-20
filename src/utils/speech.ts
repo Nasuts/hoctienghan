@@ -1,3 +1,5 @@
+import { getFunctionsUrl } from './aiClient';
+
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
 }
@@ -104,7 +106,7 @@ export function formatWordWithExampleForSpeech(word: string, example?: string): 
   return `${spokenWord}. ${trimmedExample}`;
 }
 
-function playKoreanAudioFallback(text: string, rate = 0.92, onFail?: () => void): void {
+function playAudioUrl(url: string, rate = 1, onFail?: () => void): void {
   if (typeof Audio === 'undefined') {
     onFail?.();
     return;
@@ -114,24 +116,31 @@ function playKoreanAudioFallback(text: string, rate = 0.92, onFail?: () => void)
       currentFallbackAudio.pause();
       currentFallbackAudio = null;
     }
-    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ko&client=tw-ob&q=${encodeURIComponent(text)}`;
     const audio = new Audio(url);
     audio.volume = 1;
     audio.playbackRate = rate;
     audio.setAttribute('referrerpolicy', 'no-referrer');
-    if (onFail) {
-      audio.onerror = onFail;
-    }
+    let failed = false;
+    const handleFail = () => {
+      if (failed) return;
+      failed = true;
+      if (currentFallbackAudio === audio) currentFallbackAudio = null;
+      onFail?.();
+    };
+    audio.onerror = handleFail;
     currentFallbackAudio = audio;
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
-        onFail?.();
-      });
+      playPromise.catch(handleFail);
     }
   } catch {
     onFail?.();
   }
+}
+
+function playKoreanAudioFallback(text: string, rate = 0.92, onFail?: () => void): void {
+  const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ko&client=tw-ob&q=${encodeURIComponent(text)}`;
+  playAudioUrl(url, rate, onFail);
 }
 
 const NOVELTY_VOICE_PATTERN = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
@@ -202,8 +211,8 @@ function speakViaSynthesis(spokenText: string, rate = 0.85): void {
 }
 
 /**
- * Pronounces Korean text clearly via Web Speech API (`ko-KR`) synchronously
- * inside the user gesture (required by iOS Safari), expanding lone Hangul Jamo.
+ * Pronounces Korean text using our male neural TTS proxy (`ko-KR-InJoonNeural`)
+ * directly inside the user gesture (Safari iOS friendly), falling back to Web Speech API.
  */
 export function speakKorean(
   text: string,
@@ -214,7 +223,10 @@ export function speakKorean(
 
   const rate = options?.rate ?? 0.85;
   const spokenText = formatWordWithExampleForSpeech(trimmed, options?.example);
-  speakViaSynthesis(spokenText, rate);
+  const url = `${getFunctionsUrl('tts')}?text=${encodeURIComponent(spokenText)}&rate=${rate}`;
+  playAudioUrl(url, 1, () => {
+    speakViaSynthesis(spokenText, rate);
+  });
 }
 
 export function isSpeechRecognitionSupported(): boolean {

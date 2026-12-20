@@ -13,6 +13,7 @@ import {
 import type { CustomReviewItem } from '../types/learning';
 import {
   getKrdictUrl,
+  getMirinaeUrl,
   getNaverDictUrl,
   searchDictionary,
   type DictEntry,
@@ -214,6 +215,16 @@ export function DictionaryView({
               <span>Naver Dict</span>
               <ExternalLink size={14} aria-hidden="true" />
             </a>
+            <a
+              href={getMirinaeUrl(query)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-pill"
+              style={{ textDecoration: 'none' }}
+            >
+              <span>Mirinae (tách gốc)</span>
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
           </div>
         </div>
       )}
@@ -242,6 +253,16 @@ export function DictionaryView({
               style={{ textDecoration: 'none', fontSize: '0.82rem', padding: '6px 12px' }}
             >
               <span>Naver Dict</span>
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+            <a
+              href={getMirinaeUrl(result.query)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-pill"
+              style={{ textDecoration: 'none', fontSize: '0.82rem', padding: '6px 12px' }}
+            >
+              <span>Mirinae</span>
               <ExternalLink size={13} aria-hidden="true" />
             </a>
           </div>

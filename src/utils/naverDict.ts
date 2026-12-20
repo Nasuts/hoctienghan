@@ -27,6 +27,7 @@ export interface DictSearchResult {
 
 export const NAVER_DICT_HOME_URL = 'https://korean.dict.naver.com/kovidict/#/main';
 export const KRDICT_HOME_URL = 'https://krdict.korean.go.kr/vie';
+export const MIRINAE_HOME_URL = 'https://mirinae.io/';
 
 export function getNaverDictUrl(query?: string): string {
   const trimmed = query?.trim();
@@ -38,6 +39,12 @@ export function getKrdictUrl(query?: string): string {
   const trimmed = query?.trim();
   if (!trimmed) return KRDICT_HOME_URL;
   return `https://krdict.korean.go.kr/vie/dicSearch/search?mainSearchWord=${encodeURIComponent(trimmed)}`;
+}
+
+export function getMirinaeUrl(query?: string): string {
+  const trimmed = query?.trim();
+  if (!trimmed) return MIRINAE_HOME_URL;
+  return `https://mirinae.io/#/explorer?ui=en&sentence=${encodeURIComponent(trimmed)}`;
 }
 
 function stripTags(value?: string | null): string {

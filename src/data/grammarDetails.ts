@@ -248,4 +248,264 @@ export const GRAMMAR_DETAILS: Record<string, { note?: string; compare?: string }
     note: 'Chỉ gắn sau tính từ (예뻐지다, 따뜻해지다, 많아지다). Không dùng trực tiếp với động từ hành động.',
     compare: 'A + 게 되다 (được dùng cho cả động từ: 알게 되다, 살게 되다 — kết quả khách quan).',
   },
+
+  // ================= TOPIK 3 =================
+  'grammar-neunde': {
+    note: 'Động từ / 있다 / 없다 + 는데 · Tính từ có patchim + 은데, không patchim + ㄴ데 · Danh từ + 인데.',
+    compare: 'V/A + 지만 (đối lập rõ) vs (으)ㄴ/는데 (mềm hơn, dùng dẫn nhập bối cảnh trước câu hỏi/đề nghị).',
+  },
+  'grammar-eul-ttae': {
+    note: 'Bất quy tắc ㄹ giữ nguyên ㄹ (살 때). Với danh từ dùng N + 때 (방학 때, 학생 때 — không có 에).',
+    compare: 'V + (으)ㄹ 때 (một thời điểm cụ thể) vs V + 는 동안 (một khoảng thời gian kéo dài).',
+  },
+  'grammar-eumyeonseo': {
+    note: 'Hai vế bắt buộc cùng MỘT chủ ngữ. Patchim ㄹ gắn thẳng 면서 (만들면서).',
+    compare: 'V + (으)면서 (2 hành động đồng thời) vs V + 으면서(도) (tương phản: "tuy... nhưng lại...").',
+  },
+  'grammar-eo-juda': {
+    note: 'Kính ngữ khi làm cho người trên: 아/어 드리다. Khi nhờ người trên làm giúp: 아/어 주시겠어요?.',
+    compare: 'Đi kèm chủ ngữ người nhận với 한테/에게/께.',
+  },
+  'grammar-geot-gatda': {
+    note: 'Hiện tại: V + 는 것 같다 / A + (으)ㄴ 것 같다 · Quá khứ: V + (으)ㄴ 것 같다 · Tương lai: V/A + (으)ㄹ 것 같다.',
+    compare: 'Đoán dựa vào quan sát trực tiếp hiện trường → (으)ㄴ가 보다 / 나 보다.',
+  },
+  'grammar-geodeunyo': {
+    note: 'Dùng khi nêu thông tin/lý do mà NGƯỜI NGHE chưa biết. Không dùng trong câu hỏi hoặc với người quá xa lạ.',
+    compare: 'V/A + 거든요 (lý do người nghe chưa biết) vs V/A + 잖아요 (nhắc lại điều cả hai đều đã biết).',
+  },
+  'grammar-janayo': {
+    note: 'Danh từ có patchim + 이잖아요, không patchim + 잖아요. Có thể gắn sau quá khứ (갔잖아요).',
+    compare: 'Không dùng để giải thích lý do mới cho cấp trên (nghe dễ như trách móc).',
+  },
+  'grammar-ge-doeda': {
+    note: 'Nhấn mạnh sự thay đổi hoặc kết quả đến từ hoàn cảnh bên ngoài, không hoàn toàn do chủ ý.',
+    compare: 'V + 기로 하다 (tự mình quyết định) vs V + 게 되다 (hoàn cảnh đưa đẩy mà thành).',
+  },
+  'grammar-eul-ppeonhada': {
+    note: 'Luôn chia quá khứ (았/었어요) ở cuối: 넘어질 뻔했어요 (suýt nữa thì ngã).',
+    compare: 'Gần như luôn dùng cho tình huống bất ngờ, thường là không mong muốn.',
+  },
+  'grammar-nayo': {
+    note: 'Động từ / 있다 / 없다 + 나요 · Tính từ có patchim + 은가요, không patchim + ㄴ가요 · Danh từ + 인가요.',
+    compare: 'Hỏi tự nhiên, mềm mại hơn V/A + 아요/어요? khi bắt chuyện với người lạ hoặc nhân viên.',
+  },
+  'grammar-eun-jeok-itda': {
+    note: 'Phủ định: (으)ㄴ 적이 없다 (chưa từng). Bỏ ㄹ nếu gốc có patchim ㄹ (만든 적이 있어요).',
+    compare: 'V + 아/어 봤다 (thử/từng làm nói chung) vs V + (으)ㄴ 적이 있다 (nhấn mạnh kinh nghiệm hiếm/đáng nhớ).',
+  },
+  'grammar-neun-jung': {
+    note: 'Không dùng với tính từ hay động từ trạng thái (알다, 살다). Có thể dùng N + 중이다 (회의 중이다).',
+    compare: 'V + 고 있다 (hiện tại tiếp diễn thông thường) vs V + 는 중이다 (nhấn mạnh đang dở dang quá trình).',
+  },
+  'grammar-eo-beorida': {
+    note: 'Diễn tả hành động xong hoàn toàn, kèm cảm xúc tiếc nuối (잊어버렸어요) hoặc nhẹ nhõm (다 먹어버렸어요).',
+    compare: 'Không dùng khi chỉ trần thuật trung tính không có sắc thái cảm xúc.',
+  },
+  'grammar-eo-dunda': {
+    note: 'Thường dùng với 준비하다, 쓰다, 열다, 사다 để giữ lại kết quả dùng về sau.',
+    compare: 'V + 아/어 두다 ≈ V + 아/어 놓다 (놓다 khẩu ngữ hơn, 두다 nhấn mạnh giữ lâu dài).',
+  },
+  'grammar-gunyo': {
+    note: 'Động từ hiện tại + 는군요 · Tính từ/danh từ + 군요 (thân mật hơn là 구나).',
+    compare: 'V/A + 네요 (trực tiếp thấy/cảm nhận) vs 군요 (mới biết/ngộ ra qua thông tin vừa nghe).',
+  },
+  'grammar-dorok': {
+    note: 'Vế sau thường là hành động nỗ lực, lời nhắc nhở hoặc mục tiêu hướng tới.',
+    compare: 'V + 기 위해서 (mục đích rõ, chủ ngữ 2 vế giống nhau) vs V + 도록 (cả khi 2 vế khác chủ ngữ).',
+  },
+  'grammar-geona-malgeona': {
+    note: 'Đầy đủ: V + (으)려면 (rút gọn của (으)려고 하면). Vế sau thường có 아/어야 하다 hoặc (으)세요.',
+    compare: 'Dùng khi nêu điều kiện muốn đạt được mục tiêu.',
+  },
+  'grammar-neun-ge-eottaeyo': {
+    note: 'Rút gọn của V + 는 것이 어때요?. Có thể dùng ở quá khứ khi khuyên hồi cứu không hợp — luôn giữ hiện tại 는.',
+    compare: 'Lịch sự hơn V + (으)세요? và nhẹ nhàng hơn V + (으)ㄹ까요?.',
+  },
+
+  // ================= TOPIK 4 =================
+  'grammar-gi-ttaemune': {
+    note: 'Danh từ + 때문에 (không có 기). Không dùng câu mệnh lệnh, rủ rê ở vế sau.',
+    compare: 'V/A + 기 때문에 (rõ ràng, hay dùng văn viết/TOPIK) vs 아/어서 (khẩu ngữ) vs (으)니까 (đi với mệnh lệnh/rủ rê).',
+  },
+  'grammar-ppunman-anira': {
+    note: 'Danh từ + 뿐만 아니라 · V/A hiện tại: (으)ㄹ 뿐만 아니라 · Quá khứ: 았/었을 뿐만 아니라.',
+    compare: 'Vế sau thường đi kèm 도 (cũng) hoặc 역시.',
+  },
+  'grammar-eo-bonikka': {
+    note: 'Nhấn mạnh kết quả bất ngờ hoặc nhận thức mới sau khi trực tiếp trải nghiệm.',
+    compare: 'Thường đi với các động từ cảm nhận ở vế sau (좋더라, 어렵다, 알겠다).',
+  },
+  'grammar-pyeonida': {
+    note: 'Động từ + 는 편이다 · Tính từ có patchim + 은 편이다, không patchim + ㄴ 편이다.',
+    compare: 'Diễn tả mức độ tương đối ("thuộc diện / khá"), mềm hơn khẳng định tuyệt đối.',
+  },
+  'grammar-giro-hada': {
+    note: 'Dùng quá khứ 기로 했어요 cho quyết định đã chốt. Phủ định: 지 않기로 하다.',
+    compare: 'V + 기로 하다 (quyết định/hẹn với nhau) vs V + (으)려고 하다 (dự định cá nhân chưa chắc).',
+  },
+  'grammar-neun-barame': {
+    note: 'Chỉ gắn sau động từ hành động (đôi khi có quá khứ nhưng thường dùng hiện tại 는 바람에). Kết quả vế sau luôn NGOÀI Ý MUỐN/xấu.',
+    compare: 'Tương tự V + (으)ㄴ/는 탓에 (nhấn mạnh lỗi/trách nhiệm) và đối lập với V + (으)ㄴ/는 덕분에 (kết quả tốt).',
+  },
+  'grammar-deorado': {
+    note: 'Động từ/tính từ bất kể có patchim đều gắn 더라도. Có thể chia quá khứ (았/었더라도).',
+    compare: 'V/A + 아/어도 (giả định thường) vs 더라도 (giả định cực đoan, nhấn mạnh "dù đến thế đi nữa").',
+  },
+  'grammar-da-bomyeon': {
+    note: 'Vế sau thường là kết quả tự nhiên sẽ xảy ra về sau (알게 될 거예요, 좋아져요).',
+    compare: 'V + 다 보면 (tương lai/xu hướng: làm mãi rồi sẽ) vs V + 다 보니(까) (đã xảy ra rồi nhận ra).',
+  },
+  'grammar-eul-surok': {
+    note: 'Có thể lặp động từ phía trước cho nhấn mạnh: 보면 볼수록, 알면 알수록.',
+    compare: 'Rất hay xuất hiện trong đề đọc/viết TOPIK II.',
+  },
+  'grammar-deoni': {
+    note: 'Khi chủ ngữ là ngôi 3 → thấy người đó làm gì/như thế nào rồi dẫn tới kết quả khác. Không dùng ngôi 1 với thì hiện tại.',
+    compare: 'V/A + 더니 (nhận xét trực tiếp sự thay đổi/nguyên nhân) vs 았/었더니 (kết quả sau hành động của chính tôi).',
+  },
+  'grammar-eul-tenikka': {
+    note: 'Vế sau thường là đề nghị, lời khuyên, mệnh lệnh hoặc chuẩn bị trước.',
+    compare: 'Hai nghĩa: (1) tôi sẽ... nên bạn cứ...; (2) chắc là... nên hãy...',
+  },
+  'grammar-eul-jido-moreuda': {
+    note: 'Quá khứ: V/A + 았/었을지도 모르다. Phỏng đoán có căn cứ yếu hơn (으)ㄹ 것 같다.',
+    compare: 'Luôn mang sắc thái dè dặt ("biết đâu chừng").',
+  },
+  'grammar-neun-deokbune': {
+    note: 'Danh từ + 덕분에 (người/sự việc). Vế sau luôn là kết quả TỐT, tích cực.',
+    compare: 'Đối lập trực tiếp với V + 는 바람에 / N + 때문에 (nguyên nhân kết quả xấu).',
+  },
+  'grammar-daganeun': {
+    note: 'Không có 았/었 trước 다가 nghĩa là ĐANG làm thì bị ngắt; có 았/었다가 nghĩa là LÀM XONG rồi đổi sang việc ngược lại.',
+    compare: 'Hai vế bắt buộc cùng một chủ ngữ.',
+  },
+  'grammar-eul-ppun': {
+    note: 'Văn viết/khẳng định mạnh: V/A + (으)ㄹ 뿐이다. Với danh từ: N + 뿐이다.',
+    compare: 'Trang trọng hơn N + 만.',
+  },
+  'grammar-eun-chae': {
+    note: 'Chỉ gắn sau động từ biểu thị trạng thái duy trì (안경을 쓴 채로, 문을 연 채로).',
+    compare: 'Giống V + 고 nhưng nhấn mạnh giữ nguyên trạng thái đó xuyên suốt hành động sau.',
+  },
+  'grammar-eu-meuro': {
+    note: 'Danh từ + (이)므로. Chỉ dùng trong văn viết, báo cáo, diễn thuyết (không dùng khẩu ngữ).',
+    compare: 'Văn viết tương đương với 기 때문에 và (으)니까.',
+  },
+  'grammar-goja-hada': {
+    note: 'Chủ yếu xuất hiện trong bài viết học thuật, bài phát biểu, Câu 53–54 TOPIK II.',
+    compare: 'Trang trọng hơn V + (으)려고 하다.',
+  },
+
+  // ================= TOPIK 5 =================
+  'grammar-euro-inhae': {
+    note: 'Gắn sau danh từ (patchim ㄹ chỉ gắn 로 인해). Thường dùng trong tin tức, văn bản chính thức cho nguyên nhân sự cố/hiện tượng.',
+    compare: 'Trang trọng hơn N + 때문에.',
+  },
+  'grammar-banmyeone': {
+    note: 'Động từ + 는 반면에 · Tính từ + (으)ㄴ 반면에. Dùng để so sánh 2 mặt đối lập của cùng một vấn đề.',
+    compare: 'Rất hiệu quả khi viết đoạn so sánh ở TOPIK II Câu 53–54.',
+  },
+  'grammar-daboni': {
+    note: 'Vế sau thường là kết quả đã xảy ra hoặc nhận thức bất ngờ sau một quá trình lặp đi lặp lại.',
+    compare: 'V + 다 보니(까) (đã xảy ra/hiện tại) vs V + 다 보면 (tương lai sẽ xảy ra).',
+  },
+  'grammar-cheokhada': {
+    note: 'Hiện tại: V + 는 척하다 · A + (으)ㄴ 척하다 · Quá khứ: V + (으)ㄴ 척하다. Tương đương (으)ㄴ/는 체하다.',
+    compare: 'V + 는 양하다 mang sắc thái văn chương hơn.',
+  },
+  'grammar-eul-manhada': {
+    note: 'Hay đi với động từ cảm nhận/trải nghiệm: 볼 만하다, 먹을 만하다, 믿을 만하다.',
+    compare: 'Ngoài nghĩa "đáng để", còn mang nghĩa "chịu được / ở mức chấp nhận được".',
+  },
+  'grammar-neun-tase': {
+    note: 'Động từ + 는 탓에 · Tính từ + (으)ㄴ 탓에 · Danh từ + 탓에. Mang sắc thái đổ lỗi cho nguyên nhân tiêu cực.',
+    compare: 'Đối lập với (으)ㄴ/는 덕분에.',
+  },
+  'grammar-e-bulgwahada': {
+    note: 'Dùng nhấn mạnh số lượng, giá trị hoặc vai trò nhỏ hơn nhiều so với tưởng tượng.',
+    compare: 'Trang trọng hơn N + 에 지나지 않다 (cùng nghĩa).',
+  },
+  'grammar-jamaja': {
+    note: 'Gắn trực tiếp sau gốc động từ (không chia thì trước 자마자).',
+    compare: 'V + 기가 무섭게 (văn viết, sắc thái nhanh đột ngột hơn 자마자).',
+  },
+  'grammar-neun-gime': {
+    note: 'Nhấn mạnh tận dụng luôn cơ hội/việc đang làm để làm thêm việc liên quan.',
+    compare: 'Không dùng khi 2 hành động không có sự thuận tiện/liên quan.',
+  },
+  'grammar-gineun-keonyeong': {
+    note: 'Danh từ + 은/는커녕 · V/A + 기는커녕. Vế sau luôn mang nghĩa phủ định/tệ hơn vế trước.',
+    compare: 'Cực hay gặp trong bài đọc TOPIK II cấp 5–6.',
+  },
+  'grammar-eul-sul-bakke-eopda': {
+    note: 'Không có lựa chọn nào khác, buộc phải làm/xảy ra như vậy.',
+    compare: 'Thường đi với tính khách quan hơn V + 아/어야 하다.',
+  },
+  'grammar-eul-ri-ga-eopda': {
+    note: 'Phủ định tuyệt đối một khả năng dựa trên lý trí/chứng cứ.',
+    compare: 'Ngược với (으)ㄹ지도 모르다 (không chắc chắn).',
+  },
+  'grammar-bulguhago': {
+    note: 'Với động/tính từ dùng (으)ㅁ에도 불구하고 (vd. 바쁨에도 불구하고).',
+    compare: 'Rất trang trọng so với 아/어도 / 지만.',
+  },
+  'grammar-eul-jirado': {
+    note: 'V/A + (으)ㄹ지라도 · Danh từ + (이)ㄹ지라도. Văn viết cao cấp nhấn mạnh nhượng bộ.',
+    compare: 'Trang trọng hơn V/A + 더라도.',
+  },
+
+  // ================= TOPIK 6 =================
+  'grammar-gi-maryeonida': {
+    note: 'Gắn trực tiếp 기 마련이다 sau gốc V/A để khẳng định kết quả tất yếu theo quy luật.',
+    compare: 'Gần nghĩa (으)ㄴ/는 법이다 (chân lý, kinh nghiệm sống chung).',
+  },
+  'grammar-jeongdoro': {
+    note: 'Quá khứ/tính từ đều gắn (으)ㄹ 정도로. Vế trước mô tả mức độ rất cao của vế sau.',
+    compare: 'Tương đương (으)ㄹ 만큼 (nhấn mạnh sự tương xứng).',
+  },
+  'grammar-ttareumida': {
+    note: 'Thường đứng cuối câu mang sắc thái khiêm tốn hoặc bất lực ("chỉ biết... mà thôi").',
+    compare: 'Trang trọng hơn (으)ㄹ 뿐이다.',
+  },
+  'grammar-neun-beobida': {
+    note: 'Động từ + 는 법이다 · Tính từ + (으)ㄴ 법이다. Hay gặp trong tục ngữ, xã luận, bài văn nghị luận.',
+    compare: 'Gần nghĩa 기 마련이다.',
+  },
+  'grammar-gi-sipsangida': {
+    note: 'Chủ yếu đi với động từ mang nghĩa bất lợi (실패하기, 잊어버리기, 다치기 십상이다).',
+    compare: 'Gần nghĩa 기 일쑤다 (nhấn mạnh tần suất lặp đi lặp lại).',
+  },
+  'grammar-makronhago': {
+    note: 'Dùng sau cặp danh từ đối lập (남녀노소를 막론하고, 이유를 막론하고).',
+    compare: 'Trang trọng hơn N + 에 상관없이.',
+  },
+  'grammar-euljieonjeong': {
+    note: 'V/A + (으)ㄹ지언정. Nhấn mạnh lập trường kiên quyết ("thà chịu... còn hơn...").',
+    compare: 'Gần nghĩa (으)ㄹ망정 (đều là văn viết cao cấp).',
+  },
+  'grammar-eul-mangjeong': {
+    note: 'Vế sau thường là câu phủ định thể hiện quyết tâm không làm điều trái nguyên tắc.',
+    compare: 'Rất hay bị nhầm với (으)ㄹ지언정 trong đề đọc TOPIK II.',
+  },
+  'grammar-neun-ba': {
+    note: 'Hay xuất hiện trong cụm cố định: 알려진 바에 따르면, 논의한 바와 같이, 바 없다.',
+    compare: 'Văn phong báo cáo/hành chính.',
+  },
+  'grammar-gi-jjak-eopda': {
+    note: 'Chỉ gắn sau tính từ (기쁘기, 안타깝기, 부끄럽기 짝이 없다 / 그지없다).',
+    compare: 'Cường điệu cao hơn rất nhiều so với 매우 / 정말.',
+  },
+  'grammar-geona-geona-hada': {
+    note: 'Danh từ + (으)로써 (phương tiện/cách thức) · Động từ + (으)ㅁ으로써 (bằng việc làm gì).',
+    compare: 'Đừng nhầm với (으)로서 (chỉ tư cách/vai trò: 학생으로서).',
+  },
+  'grammar-eun-chae-dugo': {
+    note: 'Nhấn mạnh hành động thứ 2 nối tiếp tức thì, không có khoảng trễ.',
+    compare: 'Mạnh và văn viết hơn V + 자마자.',
+  },
+  'grammar-eul-geot-eopsi': {
+    note: 'Thường đứng sau các động từ/tính từ như 말할, 더할, 바랄 나위 없다.',
+    compare: 'Cấu trúc thành ngữ cao cấp hay dùng khen ngợi/đánh giá.',
+  },
 };

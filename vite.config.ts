@@ -5,6 +5,7 @@ import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import dictHandler from './netlify/functions/dict';
 import aiGradeHandler from './netlify/functions/ai-grade';
+import ttsHandler from './netlify/functions/tts';
 
 function netlifyFunctionsDevPlugin(): Plugin {
   return {
@@ -46,7 +47,9 @@ function netlifyFunctionsDevPlugin(): Plugin {
             ? dictHandler
             : url.startsWith('/.netlify/functions/ai-grade')
               ? aiGradeHandler
-              : null;
+              : url.startsWith('/.netlify/functions/tts')
+                ? ttsHandler
+                : null;
 
           if (!handler) {
             res.statusCode = 404;
@@ -57,7 +60,7 @@ function netlifyFunctionsDevPlugin(): Plugin {
           const webRes = await handler(webReq);
           res.statusCode = webRes.status;
           webRes.headers.forEach((v, k) => res.setHeader(k, v));
-          res.end(await webRes.text());
+          res.end(Buffer.from(await webRes.arrayBuffer()));
         } catch (err) {
           res.statusCode = 500;
           res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Dev function error' }));
@@ -93,6 +96,23 @@ function swPrecachePlugin(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), netlifyFunctionsDevPlugin(), swPrecachePlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+            return 'vendor';
+          }
+          if (id.includes('/src/data/vocabPacks/')) {
+            return 'vocab-packs';
+          }
+          if (id.includes('/src/data/topik') && !id.includes('topikTypes')) {
+            return 'topik-data';
+          }
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

@@ -56,6 +56,7 @@ describe('scoreKoreanSpeech', () => {
 describe('speakKorean', () => {
   const originalSpeechSynthesis = window.speechSynthesis;
   const originalUtterance = globalThis.SpeechSynthesisUtterance;
+  const originalAudio = globalThis.Audio;
 
   afterEach(() => {
     Object.defineProperty(window, 'speechSynthesis', {
@@ -64,6 +65,28 @@ describe('speakKorean', () => {
       value: originalSpeechSynthesis,
     });
     globalThis.SpeechSynthesisUtterance = originalUtterance;
+    globalThis.Audio = originalAudio;
+  });
+
+  it('plays the male neural TTS endpoint when Audio is available', () => {
+    const urls: string[] = [];
+    const play = vi.fn().mockResolvedValue(undefined);
+    globalThis.Audio = class MockAudio {
+      volume = 1;
+      playbackRate = 1;
+      onerror: (() => void) | null = null;
+      constructor(url: string) {
+        urls.push(url);
+      }
+      setAttribute() {}
+      pause() {}
+      play = play;
+    } as unknown as typeof Audio;
+
+    speakKorean(' 안녕하세요 ');
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(urls[0]).toContain('/.netlify/functions/tts?text=');
+    expect(urls[0]).toContain(encodeURIComponent('안녕하세요'));
   });
 
   it('is a safe no-op when speechSynthesis is unavailable', () => {
@@ -77,7 +100,8 @@ describe('speakKorean', () => {
     playSpy.mockRestore();
   });
 
-  it('speaks Korean text with ko-KR lang when speechSynthesis is available', () => {
+  it('speaks Korean text with ko-KR lang when speechSynthesis fallback is used', () => {
+    globalThis.Audio = undefined as unknown as typeof Audio;
     const cancel = vi.fn();
     const speak = vi.fn();
 
@@ -108,6 +132,7 @@ describe('speakKorean', () => {
   });
 
   it('cancels prior utterance only when speaking or pending', () => {
+    globalThis.Audio = undefined as unknown as typeof Audio;
     const cancel = vi.fn();
     const speak = vi.fn();
 
@@ -153,6 +178,7 @@ describe('speakKorean', () => {
   });
 
   it('uses normal pitch for a matched male voice and lower pitch as fallback', () => {
+    globalThis.Audio = undefined as unknown as typeof Audio;
     const cancel = vi.fn();
     const speak = vi.fn();
     const voices = [{ lang: 'ko-KR', name: 'Microsoft InJoon Online (Natural)', localService: false }];
