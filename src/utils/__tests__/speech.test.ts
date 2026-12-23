@@ -206,7 +206,7 @@ describe('speakKorean', () => {
 
     voices[0] = { lang: 'ko-KR', name: 'Yuna', localService: true };
     speakKorean('안녕하세요');
-    expect((speak.mock.calls[1][0] as MockUtterance).pitch).toBe(0.85);
+    expect((speak.mock.calls[1][0] as MockUtterance).pitch).toBe(0.72);
   });
 
   it('does not speak empty or whitespace-only text', () => {
