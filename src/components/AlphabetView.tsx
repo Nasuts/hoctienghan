@@ -67,25 +67,37 @@ export function AlphabetView({
 
   return (
     <section aria-label="Bảng chữ cái Hangul" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} role="group" aria-label="Chọn chế độ học chữ cái">
-        <button
-          type="button"
-          className={`btn btn-pill ${subMode === 'chart' ? 'is-active' : ''}`}
-          aria-pressed={subMode === 'chart'}
-          onClick={() => setSubMode('chart')}
-        >
-          <BookOpen size={16} aria-hidden="true" />
-          <span>Bảng chữ cái ({HANGUL_CHARS.length})</span>
-        </button>
-        <button
-          type="button"
-          className={`btn btn-pill ${subMode === 'quiz' ? 'is-active' : ''}`}
-          aria-pressed={subMode === 'quiz'}
-          onClick={() => setSubMode('quiz')}
-        >
-          <Headphones size={16} aria-hidden="true" />
-          <span>Nghe & Chọn</span>
-        </button>
+      <div className="module-hero">
+        <div className="module-hero-left">
+          <div className="module-hero-icon" aria-hidden="true">
+            <BookOpen size={20} />
+          </div>
+          <div>
+            <h2 className="module-hero-title">Bảng chữ cái Hangul</h2>
+            <p className="module-hero-sub">{HANGUL_CHARS.length} ký tự cơ bản & ghép</p>
+          </div>
+        </div>
+
+        <div className="segmented-control" role="group" aria-label="Chọn chế độ học chữ cái">
+          <button
+            type="button"
+            className={`seg-btn ${subMode === 'chart' ? 'is-active' : ''}`}
+            aria-pressed={subMode === 'chart'}
+            onClick={() => setSubMode('chart')}
+          >
+            <BookOpen size={15} aria-hidden="true" />
+            <span>Bảng ({HANGUL_CHARS.length})</span>
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${subMode === 'quiz' ? 'is-active' : ''}`}
+            aria-pressed={subMode === 'quiz'}
+            onClick={() => setSubMode('quiz')}
+          >
+            <Headphones size={15} aria-hidden="true" />
+            <span>Nghe & Chọn</span>
+          </button>
+        </div>
       </div>
 
       {subMode === 'quiz' ? (

@@ -60,7 +60,7 @@ export function WriteView({ initialTarget, onGoToAlphabet }: WriteViewProps) {
               Mẫu đang viết
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-              <span className="kr-text" style={{ fontSize: '2rem', fontWeight: 800 }}>
+              <span className="kr-text" style={{ fontSize: '2.2rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
                 {selectedText}
               </span>
               <span style={{ fontSize: '0.92rem', color: 'var(--color-text-muted)' }}>

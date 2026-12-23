@@ -103,11 +103,30 @@ export default defineConfig({
           if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
             return 'vendor';
           }
+          const packMatch = id.match(/\/src\/data\/vocabPacks\/(pack\d+)\.ts/);
+          if (packMatch) {
+            return `vocab-${packMatch[1]}`;
+          }
           if (id.includes('/src/data/vocabPacks/')) {
-            return 'vocab-packs';
+            return 'vocab-packs-core';
+          }
+          if (id.includes('/src/data/topik1')) {
+            return 'topik-data-1';
+          }
+          if (id.includes('/src/data/topik2')) {
+            return 'topik-data-2';
           }
           if (id.includes('/src/data/topik') && !id.includes('topikTypes')) {
-            return 'topik-data';
+            return 'topik-data-core';
+          }
+          if (id.includes('/src/data/grammarDetails')) {
+            return 'grammar-details';
+          }
+          if (id.includes('/src/data/grammarExtra')) {
+            return 'grammar-extra';
+          }
+          if (id.includes('/src/data/grammarQuiz')) {
+            return 'grammar-quiz';
           }
         },
       },

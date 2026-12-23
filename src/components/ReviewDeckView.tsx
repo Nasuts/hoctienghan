@@ -101,6 +101,7 @@ export function ReviewDeckView({
   const [backupNotice, setBackupNotice] = useState<{ ok: boolean; message: string } | null>(null);
 
   const backupInputRef = useRef<HTMLInputElement | null>(null);
+  const sessionTouchStartX = useRef<number | null>(null);
 
   const topics = useMemo(() => {
     const set = new Set<string>();
@@ -642,7 +643,22 @@ export function ReviewDeckView({
     const isLast = sessionIndex + 1 >= questions.length;
 
     return (
-      <section aria-label="Phiên ôn tập" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <section
+        aria-label="Phiên ôn tập"
+        style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+        onTouchStart={(e) => {
+          sessionTouchStartX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          if (!isAnswered || sessionTouchStartX.current === null) return;
+          const endX = e.changedTouches[0]?.clientX ?? sessionTouchStartX.current;
+          const delta = endX - sessionTouchStartX.current;
+          sessionTouchStartX.current = null;
+          if (Math.abs(delta) > 64) {
+            handleNextQuestion();
+          }
+        }}
+      >
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
             <button type="button" className="btn" onClick={() => setMode('overview')} style={{ minHeight: 40, padding: '6px 12px' }}>
@@ -733,6 +749,35 @@ export function ReviewDeckView({
 
   return (
     <section aria-label="Ôn tập chủ động" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="module-hero">
+        <div className="module-hero-left">
+          <div className="module-hero-icon" aria-hidden="true">
+            <Sparkles size={20} />
+          </div>
+          <div>
+            <h2 className="module-hero-title">
+              {reviewDeck.length > 0 ? `Kho ôn tập (${reviewDeck.length} từ)` : 'Kho ôn tập đang trống'}
+            </h2>
+            <p className="module-hero-sub">
+              {reviewDeck.length > 0
+                ? 'Trộn ~65% từ cần ôn và ~35% từ mới.'
+                : 'Thêm từ từ mục Từ vựng hoặc dùng nhanh 5 từ cơ bản.'}
+            </p>
+          </div>
+        </div>
+
+        {reviewDeck.length > 0 && (
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <span className="badge badge-hint">Cần ôn: {dueCount}</span>
+            <span className="badge badge-primary">Mới: {newCount}</span>
+            <span className="badge badge-success">Thuộc: {masteredCount}</span>
+            {requeuedIds.size > 0 && (
+              <span className="badge badge-danger">Hay sai: {requeuedIds.size}</span>
+            )}
+          </div>
+        )}
+      </div>
+
       <div
         className="card"
         style={{
@@ -741,24 +786,6 @@ export function ReviewDeckView({
           gap: 14,
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-            {reviewDeck.length > 0 ? `Kho ôn tập (${reviewDeck.length} từ)` : 'Kho ôn tập đang trống'}
-          </h2>
-          {reviewDeck.length > 0 && (
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <span className="badge badge-hint">Cần ôn: {dueCount}</span>
-              <span className="badge badge-primary">Mới: {newCount}</span>
-              <span className="badge badge-success">Thuộc: {masteredCount}</span>
-            </div>
-          )}
-        </div>
-
-        <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.92rem' }}>
-          {reviewDeck.length > 0
-            ? 'Mỗi phiên trộn ~65% từ hay quên/đến hạn và ~35% từ mới qua các câu hỏi nghe, ghép Jamo, điền từ và bước chép ra giấy.'
-            : 'Hãy đánh dấu "Thêm vào kho ôn" ở Bảng chữ cái / Từ vựng, tự thêm từ mới hoặc dùng nhanh 5 từ cơ bản để bắt đầu.'}
-        </p>
 
         {reviewDeck.length > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>

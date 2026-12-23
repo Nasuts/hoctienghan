@@ -100,63 +100,42 @@ export function GrammarView({ targetTopik }: GrammarViewProps) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div
-        className="card"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--color-primary-soft)',
-              color: 'var(--color-primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <BookMarked size={22} aria-hidden="true" />
+    <section className="grammar-stage" aria-label="Ngữ pháp">
+      <div className="module-hero">
+        <div className="module-hero-left">
+          <div className="module-hero-icon" aria-hidden="true">
+            <BookMarked size={20} />
           </div>
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.08rem' }}>
-              Ngữ pháp lộ trình 1 → TOPIK {targetTopik} ({roadmapPoints.length} mẫu)
+            <h2 className="module-hero-title">
+              Ngữ pháp TOPIK 1→{targetTopik}
             </h2>
-            <p style={{ margin: '2px 0 0', fontSize: '0.86rem', color: 'var(--color-text-muted)' }}>
-              Đã thuộc {masteredInRoadmap}/{roadmapPoints.length} mẫu · Học cách chia, phân biệt lỗi sai rồi làm đề.
+            <p className="module-hero-sub">
+              Đã thuộc {masteredInRoadmap}/{roadmapPoints.length} mẫu
             </p>
           </div>
         </div>
 
         <div
-          style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+          className="segmented-control"
           role="group"
           aria-label="Chế độ học hoặc làm đề ngữ pháp"
         >
           <button
             type="button"
-            className={`btn btn-pill ${grammarMode === 'study' ? 'is-active' : ''}`}
+            className={`seg-btn ${grammarMode === 'study' ? 'is-active' : ''}`}
             onClick={() => setGrammarMode('study')}
           >
-            <BookMarked size={16} aria-hidden="true" />
+            <BookMarked size={15} aria-hidden="true" />
             <span>Mẫu câu ({roadmapPoints.length})</span>
           </button>
           <button
             type="button"
-            className={`btn btn-pill ${grammarMode === 'quiz' ? 'is-active' : ''}`}
+            className={`seg-btn ${grammarMode === 'quiz' ? 'is-active' : ''}`}
             onClick={() => setGrammarMode('quiz')}
           >
-            <ClipboardCheck size={16} aria-hidden="true" />
-            <span>Bộ đề ôn ({roadmapQuestionCount} câu)</span>
+            <ClipboardCheck size={15} aria-hidden="true" />
+            <span>Bộ đề ({roadmapQuestionCount})</span>
           </button>
         </div>
       </div>
@@ -452,7 +431,7 @@ export function GrammarView({ targetTopik }: GrammarViewProps) {
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }
 

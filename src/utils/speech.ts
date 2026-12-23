@@ -143,17 +143,57 @@ function playKoreanAudioFallback(text: string, rate = 0.92, onFail?: () => void)
   playAudioUrl(url, rate, onFail);
 }
 
+export type VoiceGender = 'male' | 'female';
+
+const VOICE_PREF_KEY = 'hangul_studio_voice_v1';
+
+export function getPreferredVoice(): VoiceGender {
+  if (typeof window === 'undefined') return 'male';
+  try {
+    return window.localStorage.getItem(VOICE_PREF_KEY) === 'female' ? 'female' : 'male';
+  } catch {
+    return 'male';
+  }
+}
+
+export function setPreferredVoice(voice: VoiceGender): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(VOICE_PREF_KEY, voice);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 const NOVELTY_VOICE_PATTERN = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
 const MALE_VOICE_PATTERN = /\b(injoon|hyunsu|bongjin|gookmin|jinho|minho|male|남성)\b/i;
+const FEMALE_VOICE_PATTERN = /\b(sunhi|yuna|sora|heami|female|여성)\b/i;
 
 export function pickBestKoreanVoice<T extends { lang: string; name?: string; localService?: boolean }>(
-  voices: T[]
+  voices: T[],
+  gender: VoiceGender = getPreferredVoice()
 ): T | undefined {
   const koVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ko'));
   if (koVoices.length === 0) return undefined;
 
   const natural = koVoices.filter((v) => !NOVELTY_VOICE_PATTERN.test(v.name ?? ''));
   const pool = natural.length > 0 ? natural : koVoices;
+
+  if (gender === 'female') {
+    return (
+      pool.find(
+        (v) =>
+          FEMALE_VOICE_PATTERN.test(v.name ?? '') &&
+          /enhanced|premium|natural|online/i.test(v.name ?? '')
+      ) ??
+      pool.find((v) => /sunhi/i.test(v.name ?? '')) ??
+      pool.find((v) => /yuna/i.test(v.name ?? '')) ??
+      pool.find((v) => /sora|heami|google/i.test(v.name ?? '')) ??
+      pool.find((v) => v.lang.toLowerCase() === 'ko-kr' && v.localService) ??
+      pool.find((v) => v.lang.toLowerCase() === 'ko-kr') ??
+      pool[0]
+    );
+  }
 
   return (
     pool.find(
@@ -192,11 +232,16 @@ function speakViaSynthesis(spokenText: string, rate = 0.85): void {
       synth.cancel();
     }
 
+    const gender = getPreferredVoice();
     const utterance = new SpeechSynthesisUtterance(spokenText);
     utterance.lang = 'ko-KR';
     utterance.rate = rate;
-    // Lower pitch slightly when the device has no native Korean male voice.
-    utterance.pitch = koVoice && MALE_VOICE_PATTERN.test(koVoice.name ?? '') ? 1 : 0.85;
+    utterance.pitch =
+      gender === 'female'
+        ? 1.12
+        : koVoice && MALE_VOICE_PATTERN.test(koVoice.name ?? '')
+          ? 1
+          : 0.72;
     utterance.volume = 1;
     if (koVoice) {
       utterance.voice = koVoice;
@@ -213,7 +258,8 @@ function speakViaSynthesis(spokenText: string, rate = 0.85): void {
 const preloadedTtsUrls = new Set<string>();
 
 function buildKoreanTtsUrl(spokenText: string, rate: number): string {
-  return `${getFunctionsUrl('tts')}?text=${encodeURIComponent(spokenText)}&rate=${rate}`;
+  const voice = getPreferredVoice();
+  return `${getFunctionsUrl('tts')}?text=${encodeURIComponent(spokenText)}&rate=${rate}&voice=${voice}`;
 }
 
 /**

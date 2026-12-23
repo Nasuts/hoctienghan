@@ -1,79 +1,92 @@
 :root {
-  /* Colors */
-  --color-bg: #F4F6FB;
+  /* Calm Modern Soft Palette */
+  --color-bg: #F7F5F2;
+  --color-bg-accent: #EFECE6;
   --color-surface: #FFFFFF;
-  --color-surface-subtle: #F8FAFC;
-  --color-primary: #4F46E5;
-  --color-primary-hover: #4338CA;
-  --color-primary-dark: #3730A3;
-  --color-primary-soft: #EEF2FF;
+  --color-surface-subtle: #F3F1EC;
 
-  --color-success: #16A34A;
-  --color-success-solid: #15803D;
-  --color-success-dark: #166534;
-  --color-success-soft: #DCFCE7;
+  --color-primary: #2D6A6A;
+  --color-primary-hover: #245757;
+  --color-primary-dark: #1D4646;
+  --color-primary-soft: #E8F2F1;
 
-  --color-hint: #D97706;
-  --color-hint-text: #92400E;
-  --color-hint-soft: #FEF3C7;
+  --color-accent: #D46A52;
+  --color-accent-soft: #FCEEE9;
 
-  --color-danger: #DC2626;
-  --color-danger-text: #991B1B;
-  --color-danger-soft: #FEE2E2;
+  --color-success: #2F855A;
+  --color-success-solid: #276E4A;
+  --color-success-dark: #1F573B;
+  --color-success-soft: #E6F4EC;
 
-  --color-text: #0F172A;
-  --color-text-muted: #475569;
-  --color-border: #E2E8F0;
-  --color-border-strong: #CBD5E1;
+  --color-hint: #C27B2B;
+  --color-hint-text: #8B5314;
+  --color-hint-soft: #FBF1E3;
+
+  --color-danger: #C54B4B;
+  --color-danger-text: #8E2C2C;
+  --color-danger-soft: #FCEAEA;
+
+  --color-text: #1B1F24;
+  --color-text-muted: #606773;
+  --color-border: rgba(27, 31, 36, 0.08);
+  --color-border-strong: rgba(27, 31, 36, 0.14);
 
   /* Typography */
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-kr: 'Noto Sans KR', 'Plus Jakarta Sans', sans-serif;
 
-  /* Radii */
-  --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: 20px;
+  /* Soft Organic Radii */
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
   --radius-pill: 9999px;
 
-  /* Shadows */
-  --shadow-card: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --shadow-soft: 0 2px 8px rgba(15, 23, 42, 0.05);
+  /* Diffused Velvety Shadows */
+  --shadow-card: 0 8px 28px -8px rgba(27, 31, 36, 0.08), 0 2px 6px rgba(27, 31, 36, 0.03);
+  --shadow-soft: 0 4px 14px -4px rgba(27, 31, 36, 0.06);
+  --shadow-float: 0 14px 36px -10px rgba(27, 31, 36, 0.14), 0 2px 8px rgba(27, 31, 36, 0.05);
 
-  /* Touch & layout */
-  --touch-min: 44px;
+  /* Touch & Layout */
+  --touch-min: 46px;
   --max-width: 1080px;
-  --color-glass: rgba(255, 255, 255, 0.94);
+  --color-glass: rgba(255, 255, 255, 0.86);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme='dark'] {
-  --color-bg: #0B1120;
-  --color-surface: #1E293B;
-  --color-surface-subtle: #0F172A;
-  --color-primary: #6366F1;
-  --color-primary-hover: #818CF8;
-  --color-primary-dark: #4F46E5;
-  --color-primary-soft: rgba(99, 102, 241, 0.18);
+  --color-bg: #121417;
+  --color-bg-accent: #181B20;
+  --color-surface: #1B1F24;
+  --color-surface-subtle: #232830;
 
-  --color-success: #22C55E;
-  --color-success-solid: #16A34A;
-  --color-success-dark: #15803D;
-  --color-success-soft: rgba(34, 197, 94, 0.18);
+  --color-primary: #5BA3A3;
+  --color-primary-hover: #6FB5B5;
+  --color-primary-dark: #458585;
+  --color-primary-soft: rgba(91, 163, 163, 0.18);
 
-  --color-hint: #F59E0B;
-  --color-hint-text: #FCD34D;
-  --color-hint-soft: rgba(245, 158, 11, 0.18);
+  --color-accent: #E28873;
+  --color-accent-soft: rgba(226, 136, 115, 0.18);
 
-  --color-danger: #EF4444;
-  --color-danger-text: #FCA5A5;
-  --color-danger-soft: rgba(239, 68, 68, 0.18);
+  --color-success: #48A878;
+  --color-success-solid: #378C61;
+  --color-success-dark: #2B6E4C;
+  --color-success-soft: rgba(72, 168, 120, 0.18);
 
-  --color-text: #F8FAFC;
-  --color-text-muted: #94A3B8;
-  --color-border: #334155;
-  --color-border-strong: #475569;
+  --color-hint: #DDA04E;
+  --color-hint-text: #F2C98A;
+  --color-hint-soft: rgba(221, 160, 78, 0.18);
 
-  --shadow-card: 0 4px 16px -2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --color-glass: rgba(15, 23, 42, 0.92);
+  --color-danger: #DF6B6B;
+  --color-danger-text: #F5A9A9;
+  --color-danger-soft: rgba(223, 107, 107, 0.18);
+
+  --color-text: #F2F4F7;
+  --color-text-muted: #98A1AE;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.15);
+
+  --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-soft: 0 4px 14px -4px rgba(0, 0, 0, 0.35);
+  --shadow-float: 0 16px 40px -10px rgba(0, 0, 0, 0.6);
+  --color-glass: rgba(27, 31, 36, 0.86);
 }

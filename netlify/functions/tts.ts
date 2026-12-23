@@ -6,7 +6,8 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
-const VOICE = 'ko-KR-InJoonNeural';
+const MALE_VOICE = 'ko-KR-InJoonNeural';
+const FEMALE_VOICE = 'ko-KR-SunHiNeural';
 const MAX_TEXT_LENGTH = 300;
 
 function formatRate(raw: string | null): string {
@@ -32,10 +33,11 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   const rate = formatRate(url.searchParams.get('rate'));
+  const voice = url.searchParams.get('voice') === 'female' ? FEMALE_VOICE : MALE_VOICE;
   const tts = new MsEdgeTTS();
 
   try {
-    await tts.setMetadata(VOICE, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
     const { audioStream } = tts.toStream(text, { rate });
     const chunks: Buffer[] = [];
     await new Promise<void>((resolve, reject) => {
